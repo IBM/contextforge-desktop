@@ -31,7 +31,8 @@ import {
   type ResourceUpdate,
   type ConnectInput,
   type ChatInput,
-  type DisconnectInput
+  type DisconnectInput,
+  type LlmProviderCreate,
 } from '../contextforge-client-ts';
 import { mapPromptReadToPrompt } from './prompt-mapper';
 import { Prompt } from '../../types/prompt';
@@ -564,6 +565,23 @@ export async function testA2AAgent(agentId: string): Promise<any> {
 // ============================================================================
 // LLM Chat Playground APIs
 // ============================================================================
+
+/**
+ * Create an LLM chat provider
+ */
+export async function createLlmProvider(params: LlmProviderCreate): Promise<any> {
+  if (!isElectron) {
+    throw new Error('This API wrapper requires Electron environment');
+  }
+
+  const response = await window.electronAPI.api.createLlmProvider(params);
+
+  if (!response.success) {
+    throw new Error('Failed to set up LLM provider: ' + response.error);
+  }
+
+  return response.data;
+}
 
 /**
  * Connect to LLM chat service

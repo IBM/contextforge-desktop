@@ -178,6 +178,21 @@ export function LLMPlaygroundPage({ preSelectedServerId }: LLMPlaygroundPageProp
         };
       }
 
+      // Create the LLM provider if needed
+      try {
+        await withAuth(
+          async () => {
+            const result = await api.createLlmProvider({
+              name: config.provider,
+              provider_type: config.provider,
+              ...config.llmConfig,
+            });
+            return result as ConnectResponse;
+          },
+          'Failed to create LLM provider'
+        );
+      } catch {}
+
       // Connect to LLM chat service
       const response = await withAuth(
         async () => {
@@ -185,8 +200,9 @@ export function LLMPlaygroundPage({ preSelectedServerId }: LLMPlaygroundPageProp
             user_id: userId,
             server: serverConfig,
             llm: {
-              provider: config.provider,
-              config: config.llmConfig
+              model: config.llmConfig.model || "",
+              temperature: config.llmConfig.temperature,
+              max_tokens: config.llmConfig.max_tokens,
             },
             streaming: config.streaming
           });

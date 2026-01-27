@@ -161,6 +161,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     checkBackendHealth: () => ipcRenderer.invoke('backend:check-health'),
     
     // LLM Chat Playground
+    createLlmProvider: (params: any) => ipcRenderer.invoke('api:createLlmProvider', params),
     connectLlmchat: (params: any) => ipcRenderer.invoke('api:connectLlmchat', params),
     chatLlmchat: (params: any) => ipcRenderer.invoke('api:chatLlmchat', params),
     chatLlmchatStreaming: (params: any) => ipcRenderer.invoke('api:chatLlmchatStreaming', params),
@@ -326,6 +327,7 @@ declare global {
         checkCatalogServerStatus: (serverId: string) => Promise<{ success: boolean; data?: any; error?: string }>;
         bulkRegisterCatalogServers: (request: any) => Promise<{ success: boolean; data?: any; error?: string }>;
         // LLM Chat Playground
+        createLlmProvider: (params: any) => Promise<any>;
         connectLlmchat: (params: any) => Promise<any>;
         chatLlmchat: (params: any) => Promise<any>;
         chatLlmchatStreaming: (params: any) => Promise<any>;

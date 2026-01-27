@@ -1190,7 +1190,16 @@ export function setupIpcHandlers(trayManager: TrayManager, mainWindow: BrowserWi
   // ============================================================================
   // LLM Chat Playground Handlers
   // ============================================================================
-  
+
+  ipcMain.handle('api:createLlmProvider', async (_event, params: any) => {
+    try {
+      const response = await mainApi.createLlmProvider(params);
+      return { success: true, data: response };
+    } catch (error) {
+      return { success: false, error: (error as Error).message };
+    }
+  });
+
   ipcMain.handle('api:connectLlmchat', async (_event, params: any) => {
     try {
       const response = await mainApi.connectLlmchat(params);
@@ -1303,6 +1312,7 @@ export function cleanupIpcHandlers(): void {
   ipcMain.removeHandler('api:revoke-role-from-user');
   ipcMain.removeHandler('api:execute-tool-rpc');
   ipcMain.removeHandler('api:getAggregatedMetrics');
+  ipcMain.removeHandler('api:createLlmProvider');
   
   // Profile management handlers cleanup
   ipcMain.removeHandler('profiles:initialize');
