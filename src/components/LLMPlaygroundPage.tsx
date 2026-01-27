@@ -182,11 +182,13 @@ export function LLMPlaygroundPage({ preSelectedServerId }: LLMPlaygroundPageProp
       try {
         await withAuth(
           async () => {
-            const result = await api.createLlmProvider({
+            const req = {
               name: config.provider,
               provider_type: config.provider,
-              ...config.llmConfig,
-            });
+              api_base: config.llmConfig['base_url'] || null,
+              enabled: true,
+            }
+            const result = await api.createLlmProvider(req);
             return result as ConnectResponse;
           },
           'Failed to create LLM provider'
