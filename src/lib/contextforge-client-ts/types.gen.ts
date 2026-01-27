@@ -92,7 +92,7 @@ export type A2aAgentCreate = {
     /**
      * Auth Type
      *
-     * Type of authentication: basic, bearer, headers, oauth, or none
+     * Type of authentication: basic, bearer, headers, oauth, query_param, or none
      */
     auth_type?: string | null;
     /**
@@ -141,6 +141,18 @@ export type A2aAgentCreate = {
     oauth_config?: {
         [key: string]: unknown;
     } | null;
+    /**
+     * Auth Query Param Key
+     *
+     * Query parameter name for authentication (e.g., 'tavilyApiKey')
+     */
+    auth_query_param_key?: string | null;
+    /**
+     * Auth Query Param Value
+     *
+     * Query parameter value (API key) - will be encrypted at rest
+     */
+    auth_query_param_value?: null;
     /**
      * Auth Value
      */
@@ -248,9 +260,10 @@ export type A2aAgentMetrics = {
  * - Creation/update timestamps
  * - Enabled/reachable status
  * - Metrics
- * - Authentication type: basic, bearer, headers, oauth
+ * - Authentication type: basic, bearer, headers, oauth, query_param
  * - Authentication value: username/password or token or custom headers
  * - OAuth configuration for OAuth 2.0 authentication
+ * - Query parameter authentication (key name and masked value)
  *
  * Auto Populated fields:
  * - Authentication username: for basic auth
@@ -258,6 +271,8 @@ export type A2aAgentMetrics = {
  * - Authentication token: for bearer auth
  * - Authentication header key: for headers auth
  * - Authentication header value: for headers auth
+ * - Query param key: for query_param auth
+ * - Query param value (masked): for query_param auth
  */
 export type A2aAgentRead = {
     /**
@@ -338,7 +353,10 @@ export type A2aAgentRead = {
     tags?: Array<{
         [key: string]: string;
     }>;
-    metrics: A2aAgentMetrics;
+    /**
+     * Agent metrics (may be None in list operations)
+     */
+    metrics?: A2aAgentMetrics | null;
     /**
      * Passthroughheaders
      *
@@ -348,7 +366,7 @@ export type A2aAgentRead = {
     /**
      * Authtype
      *
-     * auth_type: basic, bearer, headers, oauth, or None
+     * auth_type: basic, bearer, headers, oauth, query_param, or None
      */
     authType?: string | null;
     /**
@@ -395,6 +413,18 @@ export type A2aAgentRead = {
      * vallue for custom headers authentication
      */
     authHeaderValue?: string | null;
+    /**
+     * Authqueryparamkey
+     *
+     * Query parameter name for authentication
+     */
+    authQueryParamKey?: string | null;
+    /**
+     * Authqueryparamvaluemasked
+     *
+     * Masked query parameter value (actual value is encrypted at rest)
+     */
+    authQueryParamValueMasked?: string | null;
     /**
      * Createdby
      *
@@ -603,6 +633,18 @@ export type A2aAgentUpdate = {
     oauthConfig?: {
         [key: string]: unknown;
     } | null;
+    /**
+     * Authqueryparamkey
+     *
+     * Query parameter name for authentication (e.g., 'tavilyApiKey')
+     */
+    authQueryParamKey?: string | null;
+    /**
+     * Authqueryparamvalue
+     *
+     * Query parameter value (API key) - will be encrypted at rest
+     */
+    authQueryParamValue?: null;
     /**
      * Tags
      *
@@ -1168,6 +1210,51 @@ export type BodyUpdateObservabilityQueryAdminObservabilityQueriesQueryIdPut = {
 };
 
 /**
+ * CancelRequest
+ *
+ * Request model for cancelling a run/requestId.
+ *
+ * Attributes:
+ * request_id: The ID of the request to cancel.
+ * reason: Optional reason for cancellation.
+ */
+export type CancelRequest = {
+    /**
+     * Requestid
+     */
+    requestId: string;
+    /**
+     * Reason
+     */
+    reason?: string | null;
+};
+
+/**
+ * CancelResponse
+ *
+ * Response model for cancellation requests.
+ *
+ * Attributes:
+ * status: Status of the cancellation request ("cancelled" or "queued").
+ * request_id: The ID of the request that was cancelled.
+ * reason: Optional reason for cancellation.
+ */
+export type CancelResponse = {
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Requestid
+     */
+    requestId: string;
+    /**
+     * Reason
+     */
+    reason?: string | null;
+};
+
+/**
  * CatalogBulkRegisterRequest
  *
  * Request to register multiple catalog servers.
@@ -1361,6 +1448,12 @@ export type CatalogServer = {
      * Whether server is currently available
      */
     is_available?: boolean;
+    /**
+     * Requires Oauth Config
+     *
+     * Whether server is registered but needs OAuth configuration
+     */
+    requires_oauth_config?: boolean;
 };
 
 /**
@@ -1427,6 +1520,12 @@ export type CatalogServerRegisterResponse = {
      * Error message if registration failed
      */
     error?: string | null;
+    /**
+     * Oauth Required
+     *
+     * Whether OAuth configuration is required before activation
+     */
+    oauth_required?: boolean;
 };
 
 /**
@@ -1718,6 +1817,94 @@ export type ChatMessage = {
 };
 
 /**
+ * CleanupRequest
+ *
+ * Request model for manual cleanup.
+ */
+export type CleanupRequest = {
+    /**
+     * Retention Days
+     *
+     * Override retention period in days (0 = delete all)
+     */
+    retention_days?: number | null;
+    /**
+     * Include Rollup
+     *
+     * Also clean up old rollup data
+     */
+    include_rollup?: boolean;
+    /**
+     * Table Type
+     *
+     * Clean specific table: tool, resource, prompt, server, a2a_agent
+     */
+    table_type?: string | null;
+};
+
+/**
+ * CleanupResultResponse
+ *
+ * Response model for cleanup result.
+ */
+export type CleanupResultResponse = {
+    /**
+     * Table Name
+     */
+    table_name: string;
+    /**
+     * Deleted Count
+     */
+    deleted_count: number;
+    /**
+     * Remaining Count
+     */
+    remaining_count: number;
+    /**
+     * Cutoff Date
+     */
+    cutoff_date: string;
+    /**
+     * Duration Seconds
+     */
+    duration_seconds: number;
+    /**
+     * Error
+     */
+    error?: string | null;
+};
+
+/**
+ * CleanupSummaryResponse
+ *
+ * Response model for cleanup summary.
+ */
+export type CleanupSummaryResponse = {
+    /**
+     * Total Deleted
+     */
+    total_deleted: number;
+    /**
+     * Tables
+     */
+    tables: {
+        [key: string]: CleanupResultResponse;
+    };
+    /**
+     * Duration Seconds
+     */
+    duration_seconds: number;
+    /**
+     * Started At
+     */
+    started_at: string;
+    /**
+     * Completed At
+     */
+    completed_at: string;
+};
+
+/**
  * ConnectInput
  *
  * Request model for establishing a new chat session.
@@ -1728,15 +1915,15 @@ export type ChatMessage = {
  * Attributes:
  * user_id: Unique identifier for the user session. Required for session management.
  * server: Optional MCP server configuration. Uses defaults if not provided.
- * llm: Optional LLM provider configuration. Uses environment defaults if not provided.
+ * llm: LLM configuration specifying which gateway model to use. Required.
  * streaming: Whether to enable streaming responses. Defaults to False.
  *
  * Examples:
- * >>> connect = ConnectInput(user_id='user123')
+ * >>> connect = ConnectInput(user_id='user123', llm=LLMInput(model='gpt-4o'))
  * >>> connect.streaming
  * False
  *
- * >>> connect = ConnectInput(user_id='user456', streaming=True)
+ * >>> connect = ConnectInput(user_id='user456', llm=LLMInput(model='gpt-4o'), streaming=True)
  * >>> connect.user_id
  * 'user456'
  */
@@ -1746,7 +1933,10 @@ export type ConnectInput = {
      */
     user_id: string;
     server?: ServerInput | null;
-    llm?: LlmInput | null;
+    /**
+     * LLM configuration with model from gateway LLM Settings
+     */
+    llm: LlmInput;
     /**
      * Streaming
      */
@@ -1797,6 +1987,166 @@ export type CorrelationTraceResponse = {
     performance_metrics: {
         [key: string]: unknown;
     } | null;
+};
+
+/**
+ * CursorPaginatedA2AAgentsResponse
+ *
+ * Cursor-paginated response for A2A agents list endpoint.
+ */
+export type CursorPaginatedA2aAgentsResponse = {
+    /**
+     * Agents
+     *
+     * List of A2A agents for this page
+     */
+    agents: Array<A2aAgentRead>;
+    /**
+     * Nextcursor
+     *
+     * Cursor for the next page, null if no more pages
+     */
+    nextCursor?: string | null;
+};
+
+/**
+ * CursorPaginatedGatewaysResponse
+ *
+ * Cursor-paginated response for gateways list endpoint.
+ */
+export type CursorPaginatedGatewaysResponse = {
+    /**
+     * Gateways
+     *
+     * List of gateways for this page
+     */
+    gateways: Array<GatewayRead>;
+    /**
+     * Nextcursor
+     *
+     * Cursor for the next page, null if no more pages
+     */
+    nextCursor?: string | null;
+};
+
+/**
+ * CursorPaginatedPromptsResponse
+ *
+ * Cursor-paginated response for prompts list endpoint.
+ */
+export type CursorPaginatedPromptsResponse = {
+    /**
+     * Prompts
+     *
+     * List of prompts for this page
+     */
+    prompts: Array<PromptRead>;
+    /**
+     * Nextcursor
+     *
+     * Cursor for the next page, null if no more pages
+     */
+    nextCursor?: string | null;
+};
+
+/**
+ * CursorPaginatedResourcesResponse
+ *
+ * Cursor-paginated response for resources list endpoint.
+ */
+export type CursorPaginatedResourcesResponse = {
+    /**
+     * Resources
+     *
+     * List of resources for this page
+     */
+    resources: Array<ResourceRead>;
+    /**
+     * Nextcursor
+     *
+     * Cursor for the next page, null if no more pages
+     */
+    nextCursor?: string | null;
+};
+
+/**
+ * CursorPaginatedServersResponse
+ *
+ * Cursor-paginated response for servers list endpoint.
+ */
+export type CursorPaginatedServersResponse = {
+    /**
+     * Servers
+     *
+     * List of servers for this page
+     */
+    servers: Array<ServerRead>;
+    /**
+     * Nextcursor
+     *
+     * Cursor for the next page, null if no more pages
+     */
+    nextCursor?: string | null;
+};
+
+/**
+ * CursorPaginatedTeamsResponse
+ *
+ * Cursor-paginated response for teams list endpoint.
+ */
+export type CursorPaginatedTeamsResponse = {
+    /**
+     * Teams
+     *
+     * List of teams for this page
+     */
+    teams: Array<TeamResponse>;
+    /**
+     * Nextcursor
+     *
+     * Cursor for the next page, null if no more pages
+     */
+    nextCursor?: string | null;
+};
+
+/**
+ * CursorPaginatedToolsResponse
+ *
+ * Cursor-paginated response for tools list endpoint.
+ */
+export type CursorPaginatedToolsResponse = {
+    /**
+     * Tools
+     *
+     * List of tools for this page
+     */
+    tools: Array<ToolRead>;
+    /**
+     * Nextcursor
+     *
+     * Cursor for the next page, null if no more pages
+     */
+    nextCursor?: string | null;
+};
+
+/**
+ * CursorPaginatedUsersResponse
+ *
+ * Cursor-paginated response for users list endpoint.
+ */
+export type CursorPaginatedUsersResponse = {
+    /**
+     * Users
+     *
+     * List of users for this page
+     */
+    users: Array<EmailUserResponse>;
+    /**
+     * Nextcursor
+     *
+     * Cursor for the next page, null if no more pages
+     */
+    nextCursor?: string | null;
 };
 
 /**
@@ -1861,6 +2211,7 @@ export type EmailLoginRequest = {
  * email: User's email address
  * password: User's password
  * full_name: Optional full name for display
+ * is_admin: Whether user should have admin privileges (default: False)
  *
  * Examples:
  * >>> request = EmailRegistrationRequest(
@@ -1872,6 +2223,8 @@ export type EmailLoginRequest = {
  * 'new@example.com'
  * >>> request.full_name
  * 'New User'
+ * >>> request.is_admin
+ * False
  */
 export type EmailRegistrationRequest = {
     /**
@@ -1892,6 +2245,12 @@ export type EmailRegistrationRequest = {
      * User's full name
      */
     full_name?: string | null;
+    /**
+     * Is Admin
+     *
+     * Grant admin privileges to user
+     */
+    is_admin?: boolean;
 };
 
 /**
@@ -2064,7 +2423,7 @@ export type GatewayCreate = {
     /**
      * Auth Type
      *
-     * Type of authentication: basic, bearer, headers, oauth, or none
+     * Type of authentication: basic, bearer, headers, oauth, query_param, or none
      */
     auth_type?: string | null;
     /**
@@ -2113,6 +2472,18 @@ export type GatewayCreate = {
     oauth_config?: {
         [key: string]: unknown;
     } | null;
+    /**
+     * Auth Query Param Key
+     *
+     * Query parameter name for authentication (e.g., 'api_key', 'tavilyApiKey')
+     */
+    auth_query_param_key?: string | null;
+    /**
+     * Auth Query Param Value
+     *
+     * Query parameter value (API key). Stored encrypted.
+     */
+    auth_query_param_value?: null;
     /**
      * Auth Value
      */
@@ -2165,6 +2536,12 @@ export type GatewayCreate = {
      * Algorithm used for signing the CA certificate
      */
     signing_algorithm?: string | null;
+    /**
+     * Refresh Interval Seconds
+     *
+     * Per-gateway refresh interval in seconds (minimum 60); uses global default if not set
+     */
+    refresh_interval_seconds?: number | null;
 };
 
 /**
@@ -2340,7 +2717,7 @@ export type GatewayRead = {
     /**
      * Authtype
      *
-     * auth_type: basic, bearer, headers, oauth, or None
+     * auth_type: basic, bearer, headers, oauth, query_param, or None
      */
     authType?: string | null;
     /**
@@ -2373,6 +2750,18 @@ export type GatewayRead = {
     oauthConfig?: {
         [key: string]: unknown;
     } | null;
+    /**
+     * Authqueryparamkey
+     *
+     * Query parameter name for authentication
+     */
+    authQueryParamKey?: string | null;
+    /**
+     * Authqueryparamvaluemasked
+     *
+     * Masked indicator if query param auth is configured
+     */
+    authQueryParamValueMasked?: string | null;
     /**
      * Authusername
      *
@@ -2525,6 +2914,119 @@ export type GatewayRead = {
      * Slug for gateway endpoint URL
      */
     slug?: string | null;
+    /**
+     * Refreshintervalseconds
+     *
+     * Per-gateway refresh interval in seconds
+     */
+    refreshIntervalSeconds?: number | null;
+    /**
+     * Lastrefreshat
+     *
+     * Timestamp of last successful refresh
+     */
+    lastRefreshAt?: string | null;
+};
+
+/**
+ * GatewayRefreshResponse
+ *
+ * Response schema for manual gateway refresh API.
+ *
+ * Contains counts of added, updated, and removed items for tools, resources, and prompts,
+ * along with any validation errors encountered during the refresh operation.
+ */
+export type GatewayRefreshResponse = {
+    /**
+     * Gatewayid
+     *
+     * ID of the refreshed gateway
+     */
+    gatewayId: string;
+    /**
+     * Success
+     *
+     * Whether the refresh operation was successful
+     */
+    success?: boolean;
+    /**
+     * Error
+     *
+     * Error message if the refresh failed
+     */
+    error?: string | null;
+    /**
+     * Toolsadded
+     *
+     * Number of tools added
+     */
+    toolsAdded?: number;
+    /**
+     * Toolsupdated
+     *
+     * Number of tools updated
+     */
+    toolsUpdated?: number;
+    /**
+     * Toolsremoved
+     *
+     * Number of tools removed
+     */
+    toolsRemoved?: number;
+    /**
+     * Resourcesadded
+     *
+     * Number of resources added
+     */
+    resourcesAdded?: number;
+    /**
+     * Resourcesupdated
+     *
+     * Number of resources updated
+     */
+    resourcesUpdated?: number;
+    /**
+     * Resourcesremoved
+     *
+     * Number of resources removed
+     */
+    resourcesRemoved?: number;
+    /**
+     * Promptsadded
+     *
+     * Number of prompts added
+     */
+    promptsAdded?: number;
+    /**
+     * Promptsupdated
+     *
+     * Number of prompts updated
+     */
+    promptsUpdated?: number;
+    /**
+     * Promptsremoved
+     *
+     * Number of prompts removed
+     */
+    promptsRemoved?: number;
+    /**
+     * Validationerrors
+     *
+     * List of validation errors encountered
+     */
+    validationErrors?: Array<string>;
+    /**
+     * Durationms
+     *
+     * Duration of the refresh operation in milliseconds
+     */
+    durationMs: number;
+    /**
+     * Refreshedat
+     *
+     * Timestamp when the refresh completed
+     */
+    refreshedAt: string;
 };
 
 /**
@@ -2705,6 +3207,18 @@ export type GatewayUpdate = {
         [key: string]: unknown;
     } | null;
     /**
+     * Authqueryparamkey
+     *
+     * Query parameter name for authentication
+     */
+    authQueryParamKey?: string | null;
+    /**
+     * Authqueryparamvalue
+     *
+     * Query parameter value (API key)
+     */
+    authQueryParamValue?: null;
+    /**
      * Onetimeauth
      *
      * The authentication should be used only once and not stored in the gateway
@@ -2734,6 +3248,12 @@ export type GatewayUpdate = {
      * Gateway visibility: private, team, or public
      */
     visibility?: string | null;
+    /**
+     * Refreshintervalseconds
+     *
+     * Per-gateway refresh interval in seconds (minimum 60); uses global default if not set
+     */
+    refreshIntervalSeconds?: number | null;
 };
 
 /**
@@ -3156,36 +3676,44 @@ export type JsonPathModifier = {
 /**
  * LLMInput
  *
- * Input configuration for Language Learning Model providers.
+ * Input configuration for LLM provider selection.
  *
- * This model encapsulates the provider type and associated configuration
- * parameters for initializing LLM connections.
+ * This model specifies which gateway-configured model to use.
+ * Models must be configured via Admin UI -> LLM Settings.
  *
  * Attributes:
- * provider: LLM provider identifier (e.g., 'azure_openai', 'openai', 'ollama').
- * config: Dictionary containing provider-specific configuration parameters
- * such as API keys, endpoints, models, and temperature settings.
+ * model: Model ID from the gateway's LLM Settings (UUID or model_id).
+ * temperature: Optional sampling temperature (0.0-2.0).
+ * max_tokens: Optional maximum tokens to generate.
  *
  * Examples:
- * >>> llm_input = LLMInput(provider='azure_openai', config={'api_key': 'test_key'})
- * >>> llm_input.provider
- * 'azure_openai'
+ * >>> llm_input = LLMInput(model='gpt-4o')
+ * >>> llm_input.model
+ * 'gpt-4o'
  *
- * >>> llm_input = LLMInput(provider='ollama')
- * >>> llm_input.config
- * {}
+ * >>> llm_input = LLMInput(model='abc123-uuid', temperature=0.5)
+ * >>> llm_input.temperature
+ * 0.5
  */
 export type LlmInput = {
     /**
-     * Provider
+     * Model
+     *
+     * Model ID from gateway LLM Settings (UUID or model_id)
      */
-    provider: string;
+    model: string;
     /**
-     * Config
+     * Temperature
+     *
+     * Sampling temperature
      */
-    config?: {
-        [key: string]: unknown;
-    };
+    temperature?: number | null;
+    /**
+     * Max Tokens
+     *
+     * Maximum tokens to generate
+     */
+    max_tokens?: number | null;
 };
 
 /**
@@ -3937,6 +4465,259 @@ export type LoginRequest = {
 };
 
 /**
+ * MetricsStatsResponse
+ *
+ * Response model for metrics stats.
+ */
+export type MetricsStatsResponse = {
+    /**
+     * Cleanup
+     */
+    cleanup: {
+        [key: string]: unknown;
+    };
+    /**
+     * Rollup
+     */
+    rollup: {
+        [key: string]: unknown;
+    };
+    /**
+     * Table Sizes
+     */
+    table_sizes: {
+        [key: string]: number;
+    };
+};
+
+/**
+ * PaginatedResponse
+ *
+ * Generic paginated response wrapper.
+ *
+ * This is a container for paginated data with metadata and navigation links.
+ * The actual data is stored in the 'data' field as a list of items.
+ *
+ * Attributes:
+ * data: List of items for the current page
+ * pagination: Pagination metadata (counts, page info)
+ * links: Navigation links (optional)
+ *
+ * Examples:
+ * >>> from mcpgateway.schemas import ToolRead
+ * >>> response = PaginatedResponse(
+ * ...     data=[],
+ * ...     pagination=PaginationMeta(
+ * ...         page=1, per_page=50, total_items=0,
+ * ...         total_pages=0, has_next=False, has_prev=False
+ * ...     ),
+ * ...     links=None
+ * ... )
+ * >>> response.pagination.page
+ * 1
+ */
+export type PaginatedResponse = {
+    /**
+     * Data
+     *
+     * List of items
+     */
+    data: Array<unknown>;
+    /**
+     * Pagination metadata
+     */
+    pagination: PaginationMeta;
+    /**
+     * Navigation links
+     */
+    links?: PaginationLinks | null;
+};
+
+/**
+ * PaginatedTeamMembersResponse
+ *
+ * Schema for paginated team member list response.
+ *
+ * Attributes:
+ * members: List of team members
+ * next_cursor: Optional cursor for next page of results
+ *
+ * Examples:
+ * >>> member1 = TeamMemberResponse(
+ * ...     id="member-1",
+ * ...     team_id="team-123",
+ * ...     user_email="user1@example.com",
+ * ...     role="member",
+ * ...     joined_at=datetime.now(timezone.utc),
+ * ...     is_active=True
+ * ... )
+ * >>> member2 = TeamMemberResponse(
+ * ...     id="member-2",
+ * ...     team_id="team-123",
+ * ...     user_email="user2@example.com",
+ * ...     role="member",
+ * ...     joined_at=datetime.now(timezone.utc),
+ * ...     is_active=True
+ * ... )
+ * >>> response = PaginatedTeamMembersResponse(
+ * ...     members=[member1, member2],
+ * ...     nextCursor="cursor-token-123"
+ * ... )
+ * >>> len(response.members)
+ * 2
+ */
+export type PaginatedTeamMembersResponse = {
+    /**
+     * Members
+     *
+     * List of team members
+     */
+    members: Array<TeamMemberResponse>;
+    /**
+     * Nextcursor
+     *
+     * Cursor for next page of results
+     */
+    nextCursor?: string | null;
+};
+
+/**
+ * PaginationLinks
+ *
+ * Pagination navigation links.
+ *
+ * Attributes:
+ * self: Current page URL
+ * first: First page URL
+ * last: Last page URL
+ * next: Next page URL (None if no next page)
+ * prev: Previous page URL (None if no previous page)
+ *
+ * Examples:
+ * >>> links = PaginationLinks(
+ * ...     self="/admin/tools?page=2&per_page=50",
+ * ...     first="/admin/tools?page=1&per_page=50",
+ * ...     last="/admin/tools?page=5&per_page=50",
+ * ...     next="/admin/tools?page=3&per_page=50",
+ * ...     prev="/admin/tools?page=1&per_page=50"
+ * ... )
+ * >>> links.self
+ * '/admin/tools?page=2&per_page=50'
+ */
+export type PaginationLinks = {
+    /**
+     * Self
+     *
+     * Current page URL
+     */
+    self: string;
+    /**
+     * First
+     *
+     * First page URL
+     */
+    first: string;
+    /**
+     * Last
+     *
+     * Last page URL
+     */
+    last: string;
+    /**
+     * Next
+     *
+     * Next page URL
+     */
+    next?: string | null;
+    /**
+     * Prev
+     *
+     * Previous page URL
+     */
+    prev?: string | null;
+};
+
+/**
+ * PaginationMeta
+ *
+ * Pagination metadata.
+ *
+ * Attributes:
+ * page: Current page number (1-indexed)
+ * per_page: Items per page
+ * total_items: Total number of items across all pages
+ * total_pages: Total number of pages
+ * has_next: Whether there is a next page
+ * has_prev: Whether there is a previous page
+ * next_cursor: Cursor for next page (cursor-based only)
+ * prev_cursor: Cursor for previous page (cursor-based only)
+ *
+ * Examples:
+ * >>> meta = PaginationMeta(
+ * ...     page=2,
+ * ...     per_page=50,
+ * ...     total_items=250,
+ * ...     total_pages=5,
+ * ...     has_next=True,
+ * ...     has_prev=True
+ * ... )
+ * >>> meta.page
+ * 2
+ * >>> meta.total_pages
+ * 5
+ */
+export type PaginationMeta = {
+    /**
+     * Page
+     *
+     * Current page number (1-indexed)
+     */
+    page: number;
+    /**
+     * Per Page
+     *
+     * Items per page
+     */
+    per_page: number;
+    /**
+     * Total Items
+     *
+     * Total number of items
+     */
+    total_items: number;
+    /**
+     * Total Pages
+     *
+     * Total number of pages
+     */
+    total_pages: number;
+    /**
+     * Has Next
+     *
+     * Whether there is a next page
+     */
+    has_next: boolean;
+    /**
+     * Has Prev
+     *
+     * Whether there is a previous page
+     */
+    has_prev: boolean;
+    /**
+     * Next Cursor
+     *
+     * Cursor for next page (cursor-based only)
+     */
+    next_cursor?: string | null;
+    /**
+     * Prev Cursor
+     *
+     * Cursor for previous page (cursor-based only)
+     */
+    prev_cursor?: string | null;
+};
+
+/**
  * PerformanceMetricResponse
  *
  * Performance metric response model.
@@ -4455,6 +5236,18 @@ export type PromptCreate = {
      */
     name: string;
     /**
+     * Customname
+     *
+     * Custom prompt name used for MCP invocation
+     */
+    customName?: string | null;
+    /**
+     * Displayname
+     *
+     * Display name for the prompt (shown in UI)
+     */
+    displayName?: string | null;
+    /**
      * Description
      *
      * Prompt description
@@ -4479,17 +5272,17 @@ export type PromptCreate = {
      */
     tags?: Array<string> | null;
     /**
-     * Team Id
+     * Teamid
      *
      * Team ID for resource organization
      */
-    team_id?: string | null;
+    teamId?: string | null;
     /**
-     * Owner Email
+     * Owneremail
      *
      * Email of the prompt owner
      */
-    owner_email?: string | null;
+    ownerEmail?: string | null;
     /**
      * Visibility
      *
@@ -4587,6 +5380,28 @@ export type PromptRead = {
      */
     name: string;
     /**
+     * Originalname
+     */
+    originalName: string;
+    /**
+     * Customname
+     */
+    customName: string;
+    /**
+     * Customnameslug
+     */
+    customNameSlug: string;
+    /**
+     * Displayname
+     *
+     * Display name for the prompt (shown in UI)
+     */
+    displayName?: string | null;
+    /**
+     * Gatewayslug
+     */
+    gatewaySlug?: string | null;
+    /**
      * Description
      */
     description: string | null;
@@ -4618,7 +5433,10 @@ export type PromptRead = {
     tags?: Array<{
         [key: string]: string;
     }>;
-    metrics: PromptMetrics;
+    /**
+     * Prompt metrics (may be None in list operations)
+     */
+    metrics?: PromptMetrics | null;
     /**
      * Createdby
      *
@@ -4739,6 +5557,18 @@ export type PromptUpdate = {
      * Unique name for the prompt
      */
     name?: string | null;
+    /**
+     * Customname
+     *
+     * Custom prompt name used for MCP invocation
+     */
+    customName?: string | null;
+    /**
+     * Displayname
+     *
+     * Display name for the prompt (shown in UI)
+     */
+    displayName?: string | null;
     /**
      * Description
      *
@@ -5016,7 +5846,10 @@ export type ResourceRead = {
      * Enabled
      */
     enabled: boolean;
-    metrics: ResourceMetrics;
+    /**
+     * Resource metrics (may be None in list operations)
+     */
+    metrics?: ResourceMetrics | null;
     /**
      * Tags
      *
@@ -5503,6 +6336,108 @@ export type RoleUpdateRequest = {
 };
 
 /**
+ * RollupRequest
+ *
+ * Request model for manual rollup.
+ */
+export type RollupRequest = {
+    /**
+     * Hours Back
+     *
+     * How many hours back to process (max 365 days)
+     */
+    hours_back?: number;
+    /**
+     * Force Reprocess
+     *
+     * Deprecated: rollup now always re-aggregates hours with raw data to include late-arriving metrics. This parameter is kept for API compatibility but has no effect.
+     */
+    force_reprocess?: boolean;
+};
+
+/**
+ * RollupResultResponse
+ *
+ * Response model for rollup result.
+ */
+export type RollupResultResponse = {
+    /**
+     * Table Name
+     */
+    table_name: string;
+    /**
+     * Hours Processed
+     */
+    hours_processed: number;
+    /**
+     * Records Aggregated
+     */
+    records_aggregated: number;
+    /**
+     * Rollups Created
+     */
+    rollups_created: number;
+    /**
+     * Rollups Updated
+     */
+    rollups_updated: number;
+    /**
+     * Raw Deleted
+     */
+    raw_deleted: number;
+    /**
+     * Duration Seconds
+     */
+    duration_seconds: number;
+    /**
+     * Error
+     */
+    error?: string | null;
+};
+
+/**
+ * RollupSummaryResponse
+ *
+ * Response model for rollup summary.
+ */
+export type RollupSummaryResponse = {
+    /**
+     * Total Hours Processed
+     */
+    total_hours_processed: number;
+    /**
+     * Total Records Aggregated
+     */
+    total_records_aggregated: number;
+    /**
+     * Total Rollups Created
+     */
+    total_rollups_created: number;
+    /**
+     * Total Rollups Updated
+     */
+    total_rollups_updated: number;
+    /**
+     * Tables
+     */
+    tables: {
+        [key: string]: RollupResultResponse;
+    };
+    /**
+     * Duration Seconds
+     */
+    duration_seconds: number;
+    /**
+     * Started At
+     */
+    started_at: string;
+    /**
+     * Completed At
+     */
+    completed_at: string;
+};
+
+/**
  * Root
  *
  * A root directory or file (MCP spec-compliant).
@@ -5727,6 +6662,20 @@ export type ServerCreate = {
      * Visibility level (private, team, public)
      */
     visibility?: string | null;
+    /**
+     * Oauth Enabled
+     *
+     * Enable OAuth 2.0 for MCP client authentication
+     */
+    oauth_enabled?: boolean;
+    /**
+     * Oauth Config
+     *
+     * OAuth 2.0 configuration (authorization_server, scopes_supported, etc.)
+     */
+    oauth_config?: {
+        [key: string]: unknown;
+    } | null;
 };
 
 /**
@@ -5890,7 +6839,10 @@ export type ServerRead = {
      * Associateda2Aagents
      */
     associatedA2aAgents?: Array<string>;
-    metrics: ServerMetrics;
+    /**
+     * Server metrics (may be None in list operations)
+     */
+    metrics?: ServerMetrics | null;
     /**
      * Tags
      *
@@ -5989,6 +6941,20 @@ export type ServerRead = {
      * Visibility level: private, team, or public
      */
     visibility?: string | null;
+    /**
+     * Oauthenabled
+     *
+     * Whether OAuth 2.0 is enabled for MCP client authentication
+     */
+    oauthEnabled?: boolean;
+    /**
+     * Oauthconfig
+     *
+     * OAuth 2.0 configuration (authorization_server, scopes_supported, etc.)
+     */
+    oauthConfig?: {
+        [key: string]: unknown;
+    } | null;
 };
 
 /**
@@ -6047,6 +7013,20 @@ export type ServerUpdate = {
      * Visibility level (private, team, public)
      */
     visibility?: string | null;
+    /**
+     * Oauthenabled
+     *
+     * Enable OAuth 2.0 for MCP client authentication
+     */
+    oauthEnabled?: boolean | null;
+    /**
+     * Oauthconfig
+     *
+     * OAuth 2.0 configuration (authorization_server, scopes_supported, etc.)
+     */
+    oauthConfig?: {
+        [key: string]: unknown;
+    } | null;
     /**
      * Associatedtools
      *
@@ -8132,56 +9112,6 @@ export type UsageStats = {
 };
 
 /**
- * UserListResponse
- *
- * Response schema for user list.
- *
- * Attributes:
- * users: List of users
- * total_count: Total number of users
- * limit: Request limit
- * offset: Request offset
- *
- * Examples:
- * >>> user_list = UserListResponse(
- * ...     users=[],
- * ...     total_count=0,
- * ...     limit=10,
- * ...     offset=0
- * ... )
- * >>> user_list.total_count
- * 0
- * >>> len(user_list.users)
- * 0
- */
-export type UserListResponse = {
-    /**
-     * Users
-     *
-     * List of users
-     */
-    users: Array<EmailUserResponse>;
-    /**
-     * Total Count
-     *
-     * Total number of users
-     */
-    total_count: number;
-    /**
-     * Limit
-     *
-     * Request limit
-     */
-    limit: number;
-    /**
-     * Offset
-     *
-     * Request offset
-     */
-    offset: number;
-};
-
-/**
  * UserRoleAssignRequest
  *
  * Schema for assigning a role to a user.
@@ -8339,6 +9269,696 @@ export type ValidationError = {
      * Error Type
      */
     type: string;
+};
+
+/**
+ * A2AAgentCreate
+ *
+ * Schema for creating a new A2A (Agent-to-Agent) compatible agent.
+ *
+ * Attributes:
+ * model_config (ConfigDict): Configuration for the model.
+ * name (str): Unique name for the agent.
+ * description (Optional[str]): Optional description of the agent.
+ * endpoint_url (str): URL endpoint for the agent.
+ * agent_type (str): Type of agent (e.g., "openai", "anthropic", "custom").
+ * protocol_version (str): A2A protocol version supported.
+ * capabilities (Dict[str, Any]): Agent capabilities and features.
+ * config (Dict[str, Any]): Agent-specific configuration parameters.
+ * auth_type (Optional[str]): Type of authentication ("api_key", "oauth", "bearer", etc.).
+ * auth_username (Optional[str]): Username for basic authentication.
+ * auth_password (Optional[str]): Password for basic authentication.
+ * auth_token (Optional[str]): Token for bearer authentication.
+ * auth_header_key (Optional[str]): Key for custom headers authentication.
+ * auth_header_value (Optional[str]): Value for custom headers authentication.
+ * auth_headers (Optional[List[Dict[str, str]]]): List of custom headers for authentication.
+ * auth_value (Optional[str]): Alias for authentication value, used for better access post-validation.
+ * tags (List[str]): Tags for categorizing the agent.
+ * team_id (Optional[str]): Team ID for resource organization.
+ * visibility (str): Visibility level ("private", "team", "public").
+ */
+export type A2aAgentCreateWritable = {
+    /**
+     * Name
+     *
+     * Unique name for the agent
+     */
+    name: string;
+    /**
+     * Slug
+     *
+     * Optional slug for the agent (auto-generated if not provided)
+     */
+    slug?: string | null;
+    /**
+     * Description
+     *
+     * Agent description
+     */
+    description?: string | null;
+    /**
+     * Endpoint Url
+     *
+     * URL endpoint for the agent
+     */
+    endpoint_url: string;
+    /**
+     * Agent Type
+     *
+     * Type of agent (e.g., 'openai', 'anthropic', 'custom')
+     */
+    agent_type?: string;
+    /**
+     * Protocol Version
+     *
+     * A2A protocol version supported
+     */
+    protocol_version?: string;
+    /**
+     * Capabilities
+     *
+     * Agent capabilities and features
+     */
+    capabilities?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Config
+     *
+     * Agent-specific configuration parameters
+     */
+    config?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Passthrough Headers
+     *
+     * List of headers allowed to be passed through from client to target
+     */
+    passthrough_headers?: Array<string> | null;
+    /**
+     * Auth Type
+     *
+     * Type of authentication: basic, bearer, headers, oauth, query_param, or none
+     */
+    auth_type?: string | null;
+    /**
+     * Auth Username
+     *
+     * Username for basic authentication
+     */
+    auth_username?: string | null;
+    /**
+     * Auth Password
+     *
+     * Password for basic authentication
+     */
+    auth_password?: string | null;
+    /**
+     * Auth Token
+     *
+     * Token for bearer authentication
+     */
+    auth_token?: string | null;
+    /**
+     * Auth Header Key
+     *
+     * Key for custom headers authentication
+     */
+    auth_header_key?: string | null;
+    /**
+     * Auth Header Value
+     *
+     * Value for custom headers authentication
+     */
+    auth_header_value?: string | null;
+    /**
+     * Auth Headers
+     *
+     * List of custom headers for authentication
+     */
+    auth_headers?: Array<{
+        [key: string]: string;
+    }> | null;
+    /**
+     * Oauth Config
+     *
+     * OAuth 2.0 configuration including grant_type, client_id, encrypted client_secret, URLs, and scopes
+     */
+    oauth_config?: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * Auth Query Param Key
+     *
+     * Query parameter name for authentication (e.g., 'tavilyApiKey')
+     */
+    auth_query_param_key?: string | null;
+    /**
+     * Auth Query Param Value
+     *
+     * Query parameter value (API key) - will be encrypted at rest
+     */
+    auth_query_param_value?: string | null;
+    /**
+     * Auth Value
+     */
+    auth_value?: string | null;
+    /**
+     * Tags
+     *
+     * Tags for categorizing the agent
+     */
+    tags?: Array<string>;
+    /**
+     * Team Id
+     *
+     * Team ID for resource organization
+     */
+    team_id?: string | null;
+    /**
+     * Owner Email
+     *
+     * Email of the agent owner
+     */
+    owner_email?: string | null;
+    /**
+     * Visibility
+     *
+     * Visibility level (private, team, public)
+     */
+    visibility?: string | null;
+};
+
+/**
+ * A2AAgentUpdate
+ *
+ * Schema for updating an existing A2A agent.
+ *
+ * Similar to A2AAgentCreate but all fields are optional to allow partial updates.
+ */
+export type A2aAgentUpdateWritable = {
+    /**
+     * Name
+     *
+     * Unique name for the agent
+     */
+    name?: string | null;
+    /**
+     * Description
+     *
+     * Agent description
+     */
+    description?: string | null;
+    /**
+     * Endpointurl
+     *
+     * URL endpoint for the agent
+     */
+    endpointUrl?: string | null;
+    /**
+     * Agenttype
+     *
+     * Type of agent
+     */
+    agentType?: string | null;
+    /**
+     * Protocolversion
+     *
+     * A2A protocol version supported
+     */
+    protocolVersion?: string | null;
+    /**
+     * Capabilities
+     *
+     * Agent capabilities and features
+     */
+    capabilities?: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * Config
+     *
+     * Agent-specific configuration parameters
+     */
+    config?: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * Passthroughheaders
+     *
+     * List of headers allowed to be passed through from client to target
+     */
+    passthroughHeaders?: Array<string> | null;
+    /**
+     * Authtype
+     *
+     * Type of authentication
+     */
+    authType?: string | null;
+    /**
+     * Authusername
+     *
+     * username for basic authentication
+     */
+    authUsername?: string | null;
+    /**
+     * Authpassword
+     *
+     * password for basic authentication
+     */
+    authPassword?: string | null;
+    /**
+     * Authtoken
+     *
+     * token for bearer authentication
+     */
+    authToken?: string | null;
+    /**
+     * Authheaderkey
+     *
+     * key for custom headers authentication
+     */
+    authHeaderKey?: string | null;
+    /**
+     * Authheadervalue
+     *
+     * value for custom headers authentication
+     */
+    authHeaderValue?: string | null;
+    /**
+     * Authheaders
+     *
+     * List of custom headers for authentication
+     */
+    authHeaders?: Array<{
+        [key: string]: string;
+    }> | null;
+    /**
+     * Authvalue
+     */
+    authValue?: string | null;
+    /**
+     * Oauthconfig
+     *
+     * OAuth 2.0 configuration including grant_type, client_id, encrypted client_secret, URLs, and scopes
+     */
+    oauthConfig?: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * Authqueryparamkey
+     *
+     * Query parameter name for authentication (e.g., 'tavilyApiKey')
+     */
+    authQueryParamKey?: string | null;
+    /**
+     * Authqueryparamvalue
+     *
+     * Query parameter value (API key) - will be encrypted at rest
+     */
+    authQueryParamValue?: string | null;
+    /**
+     * Tags
+     *
+     * Tags for categorizing the agent
+     */
+    tags?: Array<string> | null;
+    /**
+     * Teamid
+     *
+     * Team ID for resource organization
+     */
+    teamId?: string | null;
+    /**
+     * Owneremail
+     *
+     * Email of the agent owner
+     */
+    ownerEmail?: string | null;
+    /**
+     * Visibility
+     *
+     * Visibility level (private, team, public)
+     */
+    visibility?: string | null;
+};
+
+/**
+ * Body_create_a2a_agent_a2a__post
+ */
+export type BodyCreateA2aAgentA2aPostWritable = {
+    agent: A2aAgentCreateWritable;
+    /**
+     * Team Id
+     *
+     * Team ID to assign agent to
+     */
+    team_id?: string | null;
+    /**
+     * Visibility
+     *
+     * Agent visibility: private, team, public
+     */
+    visibility?: string | null;
+};
+
+/**
+ * Body_create_a2a_agent_a2a_post
+ */
+export type BodyCreateA2aAgentA2aPostWritable2 = {
+    agent: A2aAgentCreateWritable;
+    /**
+     * Team Id
+     *
+     * Team ID to assign agent to
+     */
+    team_id?: string | null;
+    /**
+     * Visibility
+     *
+     * Agent visibility: private, team, public
+     */
+    visibility?: string | null;
+};
+
+/**
+ * GatewayCreate
+ *
+ * Schema for creating a new gateway.
+ *
+ * Attributes:
+ * model_config (ConfigDict): Configuration for the model.
+ * name (str): Unique name for the gateway.
+ * url (Union[str, AnyHttpUrl]): Gateway endpoint URL.
+ * description (Optional[str]): Optional description of the gateway.
+ * transport (str): Transport used by the MCP server, default is "SSE".
+ * auth_type (Optional[str]): Type of authentication (basic, bearer, headers, or none).
+ * auth_username (Optional[str]): Username for basic authentication.
+ * auth_password (Optional[str]): Password for basic authentication.
+ * auth_token (Optional[str]): Token for bearer authentication.
+ * auth_header_key (Optional[str]): Key for custom headers authentication.
+ * auth_header_value (Optional[str]): Value for custom headers authentication.
+ * auth_headers (Optional[List[Dict[str, str]]]): List of custom headers for authentication.
+ * auth_value (Optional[str]): Alias for authentication value, used for better access post-validation.
+ */
+export type GatewayCreateWritable = {
+    /**
+     * Name
+     *
+     * Unique name for the gateway
+     */
+    name: string;
+    /**
+     * Url
+     *
+     * Gateway endpoint URL
+     */
+    url: string | string;
+    /**
+     * Description
+     *
+     * Gateway description
+     */
+    description?: string | null;
+    /**
+     * Transport
+     *
+     * Transport used by MCP server: SSE or STREAMABLEHTTP
+     */
+    transport?: string;
+    /**
+     * Passthrough Headers
+     *
+     * List of headers allowed to be passed through from client to target
+     */
+    passthrough_headers?: Array<string> | null;
+    /**
+     * Auth Type
+     *
+     * Type of authentication: basic, bearer, headers, oauth, query_param, or none
+     */
+    auth_type?: string | null;
+    /**
+     * Auth Username
+     *
+     * Username for basic authentication
+     */
+    auth_username?: string | null;
+    /**
+     * Auth Password
+     *
+     * Password for basic authentication
+     */
+    auth_password?: string | null;
+    /**
+     * Auth Token
+     *
+     * Token for bearer authentication
+     */
+    auth_token?: string | null;
+    /**
+     * Auth Header Key
+     *
+     * Key for custom headers authentication
+     */
+    auth_header_key?: string | null;
+    /**
+     * Auth Header Value
+     *
+     * Value for custom headers authentication
+     */
+    auth_header_value?: string | null;
+    /**
+     * Auth Headers
+     *
+     * List of custom headers for authentication
+     */
+    auth_headers?: Array<{
+        [key: string]: string;
+    }> | null;
+    /**
+     * Oauth Config
+     *
+     * OAuth 2.0 configuration including grant_type, client_id, encrypted client_secret, URLs, and scopes
+     */
+    oauth_config?: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * Auth Query Param Key
+     *
+     * Query parameter name for authentication (e.g., 'api_key', 'tavilyApiKey')
+     */
+    auth_query_param_key?: string | null;
+    /**
+     * Auth Query Param Value
+     *
+     * Query parameter value (API key). Stored encrypted.
+     */
+    auth_query_param_value?: string | null;
+    /**
+     * Auth Value
+     */
+    auth_value?: string | null;
+    /**
+     * One Time Auth
+     *
+     * The authentication should be used only once and not stored in the gateway
+     */
+    one_time_auth?: boolean | null;
+    /**
+     * Tags
+     *
+     * Tags for categorizing the gateway
+     */
+    tags?: Array<string> | null;
+    /**
+     * Team Id
+     *
+     * Team ID this gateway belongs to
+     */
+    team_id?: string | null;
+    /**
+     * Owner Email
+     *
+     * Email of the gateway owner
+     */
+    owner_email?: string | null;
+    /**
+     * Visibility
+     *
+     * Gateway visibility: private, team, or public
+     */
+    visibility?: string | null;
+    /**
+     * Ca Certificate
+     *
+     * Custom CA certificate for TLS verification
+     */
+    ca_certificate?: string | null;
+    /**
+     * Ca Certificate Sig
+     *
+     * Signature of the custom CA certificate for integrity verification
+     */
+    ca_certificate_sig?: string | null;
+    /**
+     * Signing Algorithm
+     *
+     * Algorithm used for signing the CA certificate
+     */
+    signing_algorithm?: string | null;
+    /**
+     * Refresh Interval Seconds
+     *
+     * Per-gateway refresh interval in seconds (minimum 60); uses global default if not set
+     */
+    refresh_interval_seconds?: number | null;
+};
+
+/**
+ * GatewayUpdate
+ *
+ * Schema for updating an existing federation gateway.
+ *
+ * Similar to GatewayCreate but all fields are optional to allow partial updates.
+ */
+export type GatewayUpdateWritable = {
+    /**
+     * Name
+     *
+     * Unique name for the gateway
+     */
+    name?: string | null;
+    /**
+     * Url
+     *
+     * Gateway endpoint URL
+     */
+    url?: string | string | null;
+    /**
+     * Description
+     *
+     * Gateway description
+     */
+    description?: string | null;
+    /**
+     * Transport
+     *
+     * Transport used by MCP server: SSE or STREAMABLEHTTP
+     */
+    transport?: string;
+    /**
+     * Passthroughheaders
+     *
+     * List of headers allowed to be passed through from client to target
+     */
+    passthroughHeaders?: Array<string> | null;
+    /**
+     * Authtype
+     *
+     * auth_type: basic, bearer, headers or None
+     */
+    authType?: string | null;
+    /**
+     * Authusername
+     *
+     * username for basic authentication
+     */
+    authUsername?: string | null;
+    /**
+     * Authpassword
+     *
+     * password for basic authentication
+     */
+    authPassword?: string | null;
+    /**
+     * Authtoken
+     *
+     * token for bearer authentication
+     */
+    authToken?: string | null;
+    /**
+     * Authheaderkey
+     *
+     * key for custom headers authentication
+     */
+    authHeaderKey?: string | null;
+    /**
+     * Authheadervalue
+     *
+     * value for custom headers authentication
+     */
+    authHeaderValue?: string | null;
+    /**
+     * Authheaders
+     *
+     * List of custom headers for authentication
+     */
+    authHeaders?: Array<{
+        [key: string]: string;
+    }> | null;
+    /**
+     * Authvalue
+     */
+    authValue?: string | null;
+    /**
+     * Oauthconfig
+     *
+     * OAuth 2.0 configuration including grant_type, client_id, encrypted client_secret, URLs, and scopes
+     */
+    oauthConfig?: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * Authqueryparamkey
+     *
+     * Query parameter name for authentication
+     */
+    authQueryParamKey?: string | null;
+    /**
+     * Authqueryparamvalue
+     *
+     * Query parameter value (API key)
+     */
+    authQueryParamValue?: string | null;
+    /**
+     * Onetimeauth
+     *
+     * The authentication should be used only once and not stored in the gateway
+     */
+    oneTimeAuth?: boolean | null;
+    /**
+     * Tags
+     *
+     * Tags for categorizing the gateway
+     */
+    tags?: Array<string> | null;
+    /**
+     * Teamid
+     *
+     * Team ID this gateway belongs to
+     */
+    teamId?: string | null;
+    /**
+     * Owneremail
+     *
+     * Email of the gateway owner
+     */
+    ownerEmail?: string | null;
+    /**
+     * Visibility
+     *
+     * Gateway visibility: private, team, or public
+     */
+    visibility?: string | null;
+    /**
+     * Refreshintervalseconds
+     *
+     * Per-gateway refresh interval in seconds (minimum 60); uses global default if not set
+     */
+    refreshIntervalSeconds?: number | null;
 };
 
 export type MetricsMetricsPrometheusGetData = {
@@ -8570,6 +10190,18 @@ export type ListToolsToolsGetData = {
          */
         cursor?: string | null;
         /**
+         * Include Pagination
+         *
+         * Include cursor pagination metadata in response
+         */
+        include_pagination?: boolean;
+        /**
+         * Limit
+         *
+         * Maximum number of tools to return. 0 means all (no limit). Default uses pagination_default_page_size.
+         */
+        limit?: number | null;
+        /**
          * Include Inactive
          */
         include_inactive?: boolean;
@@ -8614,11 +10246,7 @@ export type ListToolsToolsGetResponses = {
      *
      * Successful Response
      */
-    200: Array<ToolRead> | Array<{
-        [key: string]: unknown;
-    }> | {
-        [key: string]: unknown;
-    } | Array<unknown>;
+    200: Array<ToolRead> | CursorPaginatedToolsResponse;
 };
 
 export type ListToolsToolsGetResponse = ListToolsToolsGetResponses[keyof ListToolsToolsGetResponses];
@@ -8656,6 +10284,18 @@ export type ListToolsToolsGet2Data = {
          * Cursor
          */
         cursor?: string | null;
+        /**
+         * Include Pagination
+         *
+         * Include cursor pagination metadata in response
+         */
+        include_pagination?: boolean;
+        /**
+         * Limit
+         *
+         * Maximum number of tools to return. 0 means all (no limit). Default uses pagination_default_page_size.
+         */
+        limit?: number | null;
         /**
          * Include Inactive
          */
@@ -8701,11 +10341,7 @@ export type ListToolsToolsGet2Responses = {
      *
      * Successful Response
      */
-    200: Array<ToolRead> | Array<{
-        [key: string]: unknown;
-    }> | {
-        [key: string]: unknown;
-    } | Array<unknown>;
+    200: Array<ToolRead> | CursorPaginatedToolsResponse;
 };
 
 export type ListToolsToolsGet2Response = ListToolsToolsGet2Responses[keyof ListToolsToolsGet2Responses];
@@ -8743,7 +10379,14 @@ export type DeleteToolToolsToolIdDeleteData = {
          */
         tool_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Purge Metrics
+         *
+         * Purge raw + rollup metrics for this tool
+         */
+        purge_metrics?: boolean;
+    };
     url: '/tools/{tool_id}';
 };
 
@@ -8833,6 +10476,45 @@ export type UpdateToolToolsToolIdPutResponses = {
 
 export type UpdateToolToolsToolIdPutResponse = UpdateToolToolsToolIdPutResponses[keyof UpdateToolToolsToolIdPutResponses];
 
+export type SetToolStateToolsToolIdStatePostData = {
+    body?: never;
+    path: {
+        /**
+         * Tool Id
+         */
+        tool_id: string;
+    };
+    query?: {
+        /**
+         * Activate
+         */
+        activate?: boolean;
+    };
+    url: '/tools/{tool_id}/state';
+};
+
+export type SetToolStateToolsToolIdStatePostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SetToolStateToolsToolIdStatePostError = SetToolStateToolsToolIdStatePostErrors[keyof SetToolStateToolsToolIdStatePostErrors];
+
+export type SetToolStateToolsToolIdStatePostResponses = {
+    /**
+     * Response Set Tool State Tools  Tool Id  State Post
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type SetToolStateToolsToolIdStatePostResponse = SetToolStateToolsToolIdStatePostResponses[keyof SetToolStateToolsToolIdStatePostResponses];
+
 export type ToggleToolStatusToolsToolIdTogglePostData = {
     body?: never;
     path: {
@@ -8897,6 +10579,45 @@ export type ListResourceTemplatesResourcesTemplatesListGetResponses = {
 
 export type ListResourceTemplatesResourcesTemplatesListGetResponse = ListResourceTemplatesResourcesTemplatesListGetResponses[keyof ListResourceTemplatesResourcesTemplatesListGetResponses];
 
+export type SetResourceStateResourcesResourceIdStatePostData = {
+    body?: never;
+    path: {
+        /**
+         * Resource Id
+         */
+        resource_id: string;
+    };
+    query?: {
+        /**
+         * Activate
+         */
+        activate?: boolean;
+    };
+    url: '/resources/{resource_id}/state';
+};
+
+export type SetResourceStateResourcesResourceIdStatePostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SetResourceStateResourcesResourceIdStatePostError = SetResourceStateResourcesResourceIdStatePostErrors[keyof SetResourceStateResourcesResourceIdStatePostErrors];
+
+export type SetResourceStateResourcesResourceIdStatePostResponses = {
+    /**
+     * Response Set Resource State Resources  Resource Id  State Post
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type SetResourceStateResourcesResourceIdStatePostResponse = SetResourceStateResourcesResourceIdStatePostResponses[keyof SetResourceStateResourcesResourceIdStatePostResponses];
+
 export type ToggleResourceStatusResourcesResourceIdTogglePostData = {
     body?: never;
     path: {
@@ -8942,8 +10663,22 @@ export type ListResourcesResourcesGetData = {
     query?: {
         /**
          * Cursor
+         *
+         * Cursor for pagination
          */
         cursor?: string | null;
+        /**
+         * Include Pagination
+         *
+         * Include cursor pagination metadata in response
+         */
+        include_pagination?: boolean;
+        /**
+         * Limit
+         *
+         * Maximum number of resources to return
+         */
+        limit?: number | null;
         /**
          * Include Inactive
          */
@@ -8979,7 +10714,7 @@ export type ListResourcesResourcesGetResponses = {
      *
      * Successful Response
      */
-    200: Array<ResourceRead>;
+    200: Array<ResourceRead> | CursorPaginatedResourcesResponse;
 };
 
 export type ListResourcesResourcesGetResponse = ListResourcesResourcesGetResponses[keyof ListResourcesResourcesGetResponses];
@@ -9015,8 +10750,22 @@ export type ListResourcesResourcesGet2Data = {
     query?: {
         /**
          * Cursor
+         *
+         * Cursor for pagination
          */
         cursor?: string | null;
+        /**
+         * Include Pagination
+         *
+         * Include cursor pagination metadata in response
+         */
+        include_pagination?: boolean;
+        /**
+         * Limit
+         *
+         * Maximum number of resources to return
+         */
+        limit?: number | null;
         /**
          * Include Inactive
          */
@@ -9052,7 +10801,7 @@ export type ListResourcesResourcesGet2Responses = {
      *
      * Successful Response
      */
-    200: Array<ResourceRead>;
+    200: Array<ResourceRead> | CursorPaginatedResourcesResponse;
 };
 
 export type ListResourcesResourcesGet2Response = ListResourcesResourcesGet2Responses[keyof ListResourcesResourcesGet2Responses];
@@ -9090,7 +10839,14 @@ export type DeleteResourceResourcesResourceIdDeleteData = {
          */
         resource_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Purge Metrics
+         *
+         * Purge raw + rollup metrics for this resource
+         */
+        purge_metrics?: boolean;
+    };
     url: '/resources/{resource_id}';
 };
 
@@ -9176,6 +10932,43 @@ export type UpdateResourceResourcesResourceIdPutResponses = {
 
 export type UpdateResourceResourcesResourceIdPutResponse = UpdateResourceResourcesResourceIdPutResponses[keyof UpdateResourceResourcesResourceIdPutResponses];
 
+export type GetResourceInfoResourcesResourceIdInfoGetData = {
+    body?: never;
+    path: {
+        /**
+         * Resource Id
+         */
+        resource_id: string;
+    };
+    query?: {
+        /**
+         * Include Inactive
+         *
+         * Include inactive resources
+         */
+        include_inactive?: boolean;
+    };
+    url: '/resources/{resource_id}/info';
+};
+
+export type GetResourceInfoResourcesResourceIdInfoGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetResourceInfoResourcesResourceIdInfoGetError = GetResourceInfoResourcesResourceIdInfoGetErrors[keyof GetResourceInfoResourcesResourceIdInfoGetErrors];
+
+export type GetResourceInfoResourcesResourceIdInfoGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: ResourceRead;
+};
+
+export type GetResourceInfoResourcesResourceIdInfoGetResponse = GetResourceInfoResourcesResourceIdInfoGetResponses[keyof GetResourceInfoResourcesResourceIdInfoGetResponses];
+
 export type SubscribeResourceResourcesSubscribePostData = {
     body?: never;
     path?: never;
@@ -9198,6 +10991,45 @@ export type SubscribeResourceResourcesSubscribePostResponses = {
      */
     200: unknown;
 };
+
+export type SetPromptStatePromptsPromptIdStatePostData = {
+    body?: never;
+    path: {
+        /**
+         * Prompt Id
+         */
+        prompt_id: string;
+    };
+    query?: {
+        /**
+         * Activate
+         */
+        activate?: boolean;
+    };
+    url: '/prompts/{prompt_id}/state';
+};
+
+export type SetPromptStatePromptsPromptIdStatePostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SetPromptStatePromptsPromptIdStatePostError = SetPromptStatePromptsPromptIdStatePostErrors[keyof SetPromptStatePromptsPromptIdStatePostErrors];
+
+export type SetPromptStatePromptsPromptIdStatePostResponses = {
+    /**
+     * Response Set Prompt State Prompts  Prompt Id  State Post
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type SetPromptStatePromptsPromptIdStatePostResponse = SetPromptStatePromptsPromptIdStatePostResponses[keyof SetPromptStatePromptsPromptIdStatePostResponses];
 
 export type TogglePromptStatusPromptsPromptIdTogglePostData = {
     body?: never;
@@ -9244,8 +11076,22 @@ export type ListPromptsPromptsGetData = {
     query?: {
         /**
          * Cursor
+         *
+         * Cursor for pagination
          */
         cursor?: string | null;
+        /**
+         * Include Pagination
+         *
+         * Include cursor pagination metadata in response
+         */
+        include_pagination?: boolean;
+        /**
+         * Limit
+         *
+         * Maximum number of prompts to return
+         */
+        limit?: number | null;
         /**
          * Include Inactive
          */
@@ -9281,7 +11127,7 @@ export type ListPromptsPromptsGetResponses = {
      *
      * Successful Response
      */
-    200: Array<PromptRead>;
+    200: Array<PromptRead> | CursorPaginatedPromptsResponse;
 };
 
 export type ListPromptsPromptsGetResponse = ListPromptsPromptsGetResponses[keyof ListPromptsPromptsGetResponses];
@@ -9317,8 +11163,22 @@ export type ListPromptsPromptsGet2Data = {
     query?: {
         /**
          * Cursor
+         *
+         * Cursor for pagination
          */
         cursor?: string | null;
+        /**
+         * Include Pagination
+         *
+         * Include cursor pagination metadata in response
+         */
+        include_pagination?: boolean;
+        /**
+         * Limit
+         *
+         * Maximum number of prompts to return
+         */
+        limit?: number | null;
         /**
          * Include Inactive
          */
@@ -9354,7 +11214,7 @@ export type ListPromptsPromptsGet2Responses = {
      *
      * Successful Response
      */
-    200: Array<PromptRead>;
+    200: Array<PromptRead> | CursorPaginatedPromptsResponse;
 };
 
 export type ListPromptsPromptsGet2Response = ListPromptsPromptsGet2Responses[keyof ListPromptsPromptsGet2Responses];
@@ -9392,7 +11252,14 @@ export type DeletePromptPromptsPromptIdDeleteData = {
          */
         prompt_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Purge Metrics
+         *
+         * Purge raw + rollup metrics for this prompt
+         */
+        purge_metrics?: boolean;
+    };
     url: '/prompts/{prompt_id}';
 };
 
@@ -9513,6 +11380,45 @@ export type UpdatePromptPromptsPromptIdPutResponses = {
 
 export type UpdatePromptPromptsPromptIdPutResponse = UpdatePromptPromptsPromptIdPutResponses[keyof UpdatePromptPromptsPromptIdPutResponses];
 
+export type SetGatewayStateGatewaysGatewayIdStatePostData = {
+    body?: never;
+    path: {
+        /**
+         * Gateway Id
+         */
+        gateway_id: string;
+    };
+    query?: {
+        /**
+         * Activate
+         */
+        activate?: boolean;
+    };
+    url: '/gateways/{gateway_id}/state';
+};
+
+export type SetGatewayStateGatewaysGatewayIdStatePostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SetGatewayStateGatewaysGatewayIdStatePostError = SetGatewayStateGatewaysGatewayIdStatePostErrors[keyof SetGatewayStateGatewaysGatewayIdStatePostErrors];
+
+export type SetGatewayStateGatewaysGatewayIdStatePostResponses = {
+    /**
+     * Response Set Gateway State Gateways  Gateway Id  State Post
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type SetGatewayStateGatewaysGatewayIdStatePostResponse = SetGatewayStateGatewaysGatewayIdStatePostResponses[keyof SetGatewayStateGatewaysGatewayIdStatePostResponses];
+
 export type ToggleGatewayStatusGatewaysGatewayIdTogglePostData = {
     body?: never;
     path: {
@@ -9557,6 +11463,24 @@ export type ListGatewaysGatewaysGetData = {
     path?: never;
     query?: {
         /**
+         * Cursor
+         *
+         * Cursor for pagination
+         */
+        cursor?: string | null;
+        /**
+         * Include Pagination
+         *
+         * Include cursor pagination metadata in response
+         */
+        include_pagination?: boolean;
+        /**
+         * Limit
+         *
+         * Maximum number of gateways to return
+         */
+        limit?: number | null;
+        /**
          * Include Inactive
          */
         include_inactive?: boolean;
@@ -9591,13 +11515,13 @@ export type ListGatewaysGatewaysGetResponses = {
      *
      * Successful Response
      */
-    200: Array<GatewayRead>;
+    200: Array<GatewayRead> | CursorPaginatedGatewaysResponse;
 };
 
 export type ListGatewaysGatewaysGetResponse = ListGatewaysGatewaysGetResponses[keyof ListGatewaysGatewaysGetResponses];
 
 export type RegisterGatewayGatewaysPostData = {
-    body: GatewayCreate;
+    body: GatewayCreateWritable;
     path?: never;
     query?: never;
     url: '/gateways/';
@@ -9625,6 +11549,24 @@ export type ListGatewaysGatewaysGet2Data = {
     body?: never;
     path?: never;
     query?: {
+        /**
+         * Cursor
+         *
+         * Cursor for pagination
+         */
+        cursor?: string | null;
+        /**
+         * Include Pagination
+         *
+         * Include cursor pagination metadata in response
+         */
+        include_pagination?: boolean;
+        /**
+         * Limit
+         *
+         * Maximum number of gateways to return
+         */
+        limit?: number | null;
         /**
          * Include Inactive
          */
@@ -9660,13 +11602,13 @@ export type ListGatewaysGatewaysGet2Responses = {
      *
      * Successful Response
      */
-    200: Array<GatewayRead>;
+    200: Array<GatewayRead> | CursorPaginatedGatewaysResponse;
 };
 
 export type ListGatewaysGatewaysGet2Response = ListGatewaysGatewaysGet2Responses[keyof ListGatewaysGatewaysGet2Responses];
 
 export type RegisterGatewayGatewaysPost2Data = {
-    body: GatewayCreate;
+    body: GatewayCreateWritable;
     path?: never;
     query?: never;
     url: '/gateways';
@@ -9755,7 +11697,7 @@ export type GetGatewayGatewaysGatewayIdGetResponses = {
 export type GetGatewayGatewaysGatewayIdGetResponse = GetGatewayGatewaysGatewayIdGetResponses[keyof GetGatewayGatewaysGatewayIdGetResponses];
 
 export type UpdateGatewayGatewaysGatewayIdPutData = {
-    body: GatewayUpdate;
+    body: GatewayUpdateWritable;
     path: {
         /**
          * Gateway Id
@@ -9783,6 +11725,49 @@ export type UpdateGatewayGatewaysGatewayIdPutResponses = {
 };
 
 export type UpdateGatewayGatewaysGatewayIdPutResponse = UpdateGatewayGatewaysGatewayIdPutResponses[keyof UpdateGatewayGatewaysGatewayIdPutResponses];
+
+export type RefreshGatewayToolsGatewaysGatewayIdToolsRefreshPostData = {
+    body?: never;
+    path: {
+        /**
+         * Gateway Id
+         */
+        gateway_id: string;
+    };
+    query?: {
+        /**
+         * Include Resources
+         *
+         * Include resources in refresh
+         */
+        include_resources?: boolean;
+        /**
+         * Include Prompts
+         *
+         * Include prompts in refresh
+         */
+        include_prompts?: boolean;
+    };
+    url: '/gateways/{gateway_id}/tools/refresh';
+};
+
+export type RefreshGatewayToolsGatewaysGatewayIdToolsRefreshPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RefreshGatewayToolsGatewaysGatewayIdToolsRefreshPostError = RefreshGatewayToolsGatewaysGatewayIdToolsRefreshPostErrors[keyof RefreshGatewayToolsGatewaysGatewayIdToolsRefreshPostErrors];
+
+export type RefreshGatewayToolsGatewaysGatewayIdToolsRefreshPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: GatewayRefreshResponse;
+};
+
+export type RefreshGatewayToolsGatewaysGatewayIdToolsRefreshPostResponse = RefreshGatewayToolsGatewaysGatewayIdToolsRefreshPostResponses[keyof RefreshGatewayToolsGatewaysGatewayIdToolsRefreshPostResponses];
 
 export type ListRootsRootsGetData = {
     body?: never;
@@ -10065,6 +12050,24 @@ export type ListServersServersGetData = {
     path?: never;
     query?: {
         /**
+         * Cursor
+         *
+         * Cursor for pagination
+         */
+        cursor?: string | null;
+        /**
+         * Include Pagination
+         *
+         * Include cursor pagination metadata in response
+         */
+        include_pagination?: boolean;
+        /**
+         * Limit
+         *
+         * Maximum number of servers to return
+         */
+        limit?: number | null;
+        /**
          * Include Inactive
          */
         include_inactive?: boolean;
@@ -10099,7 +12102,7 @@ export type ListServersServersGetResponses = {
      *
      * Successful Response
      */
-    200: Array<ServerRead>;
+    200: Array<ServerRead> | CursorPaginatedServersResponse;
 };
 
 export type ListServersServersGetResponse = ListServersServersGetResponses[keyof ListServersServersGetResponses];
@@ -10133,6 +12136,24 @@ export type ListServersServersGet2Data = {
     body?: never;
     path?: never;
     query?: {
+        /**
+         * Cursor
+         *
+         * Cursor for pagination
+         */
+        cursor?: string | null;
+        /**
+         * Include Pagination
+         *
+         * Include cursor pagination metadata in response
+         */
+        include_pagination?: boolean;
+        /**
+         * Limit
+         *
+         * Maximum number of servers to return
+         */
+        limit?: number | null;
         /**
          * Include Inactive
          */
@@ -10168,7 +12189,7 @@ export type ListServersServersGet2Responses = {
      *
      * Successful Response
      */
-    200: Array<ServerRead>;
+    200: Array<ServerRead> | CursorPaginatedServersResponse;
 };
 
 export type ListServersServersGet2Response = ListServersServersGet2Responses[keyof ListServersServersGet2Responses];
@@ -10206,7 +12227,14 @@ export type DeleteServerServersServerIdDeleteData = {
          */
         server_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Purge Metrics
+         *
+         * Purge raw + rollup metrics for this server
+         */
+        purge_metrics?: boolean;
+    };
     url: '/servers/{server_id}';
 };
 
@@ -10291,6 +12319,41 @@ export type UpdateServerServersServerIdPutResponses = {
 };
 
 export type UpdateServerServersServerIdPutResponse = UpdateServerServersServerIdPutResponses[keyof UpdateServerServersServerIdPutResponses];
+
+export type SetServerStateServersServerIdStatePostData = {
+    body?: never;
+    path: {
+        /**
+         * Server Id
+         */
+        server_id: string;
+    };
+    query?: {
+        /**
+         * Activate
+         */
+        activate?: boolean;
+    };
+    url: '/servers/{server_id}/state';
+};
+
+export type SetServerStateServersServerIdStatePostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SetServerStateServersServerIdStatePostError = SetServerStateServersServerIdStatePostErrors[keyof SetServerStateServersServerIdStatePostErrors];
+
+export type SetServerStateServersServerIdStatePostResponses = {
+    /**
+     * Successful Response
+     */
+    200: ServerRead;
+};
+
+export type SetServerStateServersServerIdStatePostResponse = SetServerStateServersServerIdStatePostResponses[keyof SetServerStateServersServerIdStatePostResponses];
 
 export type ToggleServerStatusServersServerIdTogglePostData = {
     body?: never;
@@ -10497,6 +12560,34 @@ export type ServerGetPromptsServersServerIdPromptsGetResponses = {
 };
 
 export type ServerGetPromptsServersServerIdPromptsGetResponse = ServerGetPromptsServersServerIdPromptsGetResponses[keyof ServerGetPromptsServersServerIdPromptsGetResponses];
+
+export type ServerOauthProtectedResourceServersServerIdWellKnownOauthProtectedResourceGetData = {
+    body?: never;
+    path: {
+        /**
+         * Server Id
+         */
+        server_id: string;
+    };
+    query?: never;
+    url: '/servers/{server_id}/.well-known/oauth-protected-resource';
+};
+
+export type ServerOauthProtectedResourceServersServerIdWellKnownOauthProtectedResourceGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ServerOauthProtectedResourceServersServerIdWellKnownOauthProtectedResourceGetError = ServerOauthProtectedResourceServersServerIdWellKnownOauthProtectedResourceGetErrors[keyof ServerOauthProtectedResourceServersServerIdWellKnownOauthProtectedResourceGetErrors];
+
+export type ServerOauthProtectedResourceServersServerIdWellKnownOauthProtectedResourceGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
 
 export type GetMetricsMetricsGetData = {
     body?: never;
@@ -11125,6 +13216,104 @@ export type GetPerformanceMetricsApiLogsPerformanceMetricsGetResponses = {
 
 export type GetPerformanceMetricsApiLogsPerformanceMetricsGetResponse = GetPerformanceMetricsApiLogsPerformanceMetricsGetResponses[keyof GetPerformanceMetricsApiLogsPerformanceMetricsGetResponses];
 
+export type TriggerCleanupApiMetricsCleanupPostData = {
+    body?: CleanupRequest;
+    path?: never;
+    query?: never;
+    url: '/api/metrics/cleanup';
+};
+
+export type TriggerCleanupApiMetricsCleanupPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type TriggerCleanupApiMetricsCleanupPostError = TriggerCleanupApiMetricsCleanupPostErrors[keyof TriggerCleanupApiMetricsCleanupPostErrors];
+
+export type TriggerCleanupApiMetricsCleanupPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: CleanupSummaryResponse;
+};
+
+export type TriggerCleanupApiMetricsCleanupPostResponse = TriggerCleanupApiMetricsCleanupPostResponses[keyof TriggerCleanupApiMetricsCleanupPostResponses];
+
+export type TriggerRollupApiMetricsRollupPostData = {
+    body?: RollupRequest;
+    path?: never;
+    query?: never;
+    url: '/api/metrics/rollup';
+};
+
+export type TriggerRollupApiMetricsRollupPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type TriggerRollupApiMetricsRollupPostError = TriggerRollupApiMetricsRollupPostErrors[keyof TriggerRollupApiMetricsRollupPostErrors];
+
+export type TriggerRollupApiMetricsRollupPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: RollupSummaryResponse;
+};
+
+export type TriggerRollupApiMetricsRollupPostResponse = TriggerRollupApiMetricsRollupPostResponses[keyof TriggerRollupApiMetricsRollupPostResponses];
+
+export type GetMetricsStatsApiMetricsStatsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/metrics/stats';
+};
+
+export type GetMetricsStatsApiMetricsStatsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetMetricsStatsApiMetricsStatsGetError = GetMetricsStatsApiMetricsStatsGetErrors[keyof GetMetricsStatsApiMetricsStatsGetErrors];
+
+export type GetMetricsStatsApiMetricsStatsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: MetricsStatsResponse;
+};
+
+export type GetMetricsStatsApiMetricsStatsGetResponse = GetMetricsStatsApiMetricsStatsGetResponses[keyof GetMetricsStatsApiMetricsStatsGetResponses];
+
+export type GetMetricsConfigApiMetricsConfigGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/metrics/config';
+};
+
+export type GetMetricsConfigApiMetricsConfigGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetMetricsConfigApiMetricsConfigGetError = GetMetricsConfigApiMetricsConfigGetErrors[keyof GetMetricsConfigApiMetricsConfigGetErrors];
+
+export type GetMetricsConfigApiMetricsConfigGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
 export type ListA2aAgentsA2aGetData = {
     body?: never;
     path?: never;
@@ -11150,17 +13339,23 @@ export type ListA2aAgentsA2aGetData = {
          */
         visibility?: string | null;
         /**
-         * Skip
+         * Cursor
          *
-         * Number of agents to skip for pagination
+         * Cursor for pagination
          */
-        skip?: number;
+        cursor?: string | null;
+        /**
+         * Include Pagination
+         *
+         * Include cursor pagination metadata in response
+         */
+        include_pagination?: boolean;
         /**
          * Limit
          *
          * Maximum number of agents to return
          */
-        limit?: number;
+        limit?: number | null;
     };
     url: '/a2a/';
 };
@@ -11180,13 +13375,13 @@ export type ListA2aAgentsA2aGetResponses = {
      *
      * Successful Response
      */
-    200: Array<A2aAgentRead>;
+    200: Array<A2aAgentRead> | CursorPaginatedA2aAgentsResponse;
 };
 
 export type ListA2aAgentsA2aGetResponse = ListA2aAgentsA2aGetResponses[keyof ListA2aAgentsA2aGetResponses];
 
 export type CreateA2aAgentA2aPostData = {
-    body: BodyCreateA2aAgentA2aPost;
+    body: BodyCreateA2aAgentA2aPostWritable;
     path?: never;
     query?: never;
     url: '/a2a/';
@@ -11235,17 +13430,23 @@ export type ListA2aAgentsA2aGet2Data = {
          */
         visibility?: string | null;
         /**
-         * Skip
+         * Cursor
          *
-         * Number of agents to skip for pagination
+         * Cursor for pagination
          */
-        skip?: number;
+        cursor?: string | null;
+        /**
+         * Include Pagination
+         *
+         * Include cursor pagination metadata in response
+         */
+        include_pagination?: boolean;
         /**
          * Limit
          *
          * Maximum number of agents to return
          */
-        limit?: number;
+        limit?: number | null;
     };
     url: '/a2a';
 };
@@ -11265,13 +13466,13 @@ export type ListA2aAgentsA2aGet2Responses = {
      *
      * Successful Response
      */
-    200: Array<A2aAgentRead>;
+    200: Array<A2aAgentRead> | CursorPaginatedA2aAgentsResponse;
 };
 
 export type ListA2aAgentsA2aGet2Response = ListA2aAgentsA2aGet2Responses[keyof ListA2aAgentsA2aGet2Responses];
 
 export type CreateA2aAgentA2aPost2Data = {
-    body: BodyCreateA2aAgentA2aPost2;
+    body: BodyCreateA2aAgentA2aPostWritable2;
     path?: never;
     query?: never;
     url: '/a2a';
@@ -11303,7 +13504,14 @@ export type DeleteA2aAgentA2aAgentIdDeleteData = {
          */
         agent_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Purge Metrics
+         *
+         * Purge raw + rollup metrics for this agent
+         */
+        purge_metrics?: boolean;
+    };
     url: '/a2a/{agent_id}';
 };
 
@@ -11360,7 +13568,7 @@ export type GetA2aAgentA2aAgentIdGetResponses = {
 export type GetA2aAgentA2aAgentIdGetResponse = GetA2aAgentA2aAgentIdGetResponses[keyof GetA2aAgentA2aAgentIdGetResponses];
 
 export type UpdateA2aAgentA2aAgentIdPutData = {
-    body: A2aAgentUpdate;
+    body: A2aAgentUpdateWritable;
     path: {
         /**
          * Agent Id
@@ -11388,6 +13596,41 @@ export type UpdateA2aAgentA2aAgentIdPutResponses = {
 };
 
 export type UpdateA2aAgentA2aAgentIdPutResponse = UpdateA2aAgentA2aAgentIdPutResponses[keyof UpdateA2aAgentA2aAgentIdPutResponses];
+
+export type SetA2aAgentStateA2aAgentIdStatePostData = {
+    body?: never;
+    path: {
+        /**
+         * Agent Id
+         */
+        agent_id: string;
+    };
+    query?: {
+        /**
+         * Activate
+         */
+        activate?: boolean;
+    };
+    url: '/a2a/{agent_id}/state';
+};
+
+export type SetA2aAgentStateA2aAgentIdStatePostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SetA2aAgentStateA2aAgentIdStatePostError = SetA2aAgentStateA2aAgentIdStatePostErrors[keyof SetA2aAgentStateA2aAgentIdStatePostErrors];
+
+export type SetA2aAgentStateA2aAgentIdStatePostResponses = {
+    /**
+     * Successful Response
+     */
+    200: A2aAgentRead;
+};
+
+export type SetA2aAgentStateA2aAgentIdStatePostResponse = SetA2aAgentStateA2aAgentIdStatePostResponses[keyof SetA2aAgentStateA2aAgentIdStatePostResponses];
 
 export type ToggleA2aAgentStatusA2aAgentIdTogglePostData = {
     body?: never;
@@ -11457,6 +13700,34 @@ export type InvokeA2aAgentA2aAgentNameInvokePostResponses = {
 };
 
 export type InvokeA2aAgentA2aAgentNameInvokePostResponse = InvokeA2aAgentA2aAgentNameInvokePostResponses[keyof InvokeA2aAgentA2aAgentNameInvokePostResponses];
+
+export type GetOauthProtectedResourceWellKnownOauthProtectedResourceGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Server Id
+         */
+        server_id?: string | null;
+    };
+    url: '/.well-known/oauth-protected-resource';
+};
+
+export type GetOauthProtectedResourceWellKnownOauthProtectedResourceGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetOauthProtectedResourceWellKnownOauthProtectedResourceGetError = GetOauthProtectedResourceWellKnownOauthProtectedResourceGetErrors[keyof GetOauthProtectedResourceWellKnownOauthProtectedResourceGetErrors];
+
+export type GetOauthProtectedResourceWellKnownOauthProtectedResourceGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
 
 export type GetWellKnownStatusAdminWellKnownGetData = {
     body?: never;
@@ -11642,13 +13913,23 @@ export type ListUsersAuthEmailAdminUsersGetData = {
     path?: never;
     query?: {
         /**
-         * Limit
+         * Cursor
+         *
+         * Pagination cursor for fetching the next set of results
          */
-        limit?: number;
+        cursor?: string | null;
         /**
-         * Offset
+         * Limit
+         *
+         * Maximum number of users to return. 0 means all (no limit). Default uses pagination_default_page_size.
          */
-        offset?: number;
+        limit?: number | null;
+        /**
+         * Include Pagination
+         *
+         * Include cursor pagination metadata in response
+         */
+        include_pagination?: boolean;
     };
     url: '/auth/email/admin/users';
 };
@@ -11664,9 +13945,11 @@ export type ListUsersAuthEmailAdminUsersGetError = ListUsersAuthEmailAdminUsersG
 
 export type ListUsersAuthEmailAdminUsersGetResponses = {
     /**
+     * Response List Users Auth Email Admin Users Get
+     *
      * Successful Response
      */
-    200: UserListResponse;
+    200: CursorPaginatedUsersResponse | Array<EmailUserResponse>;
 };
 
 export type ListUsersAuthEmailAdminUsersGetResponse = ListUsersAuthEmailAdminUsersGetResponses[keyof ListUsersAuthEmailAdminUsersGetResponses];
@@ -11867,6 +14150,18 @@ export type ListTeamsTeamsGetData = {
          * Number of teams to return
          */
         limit?: number;
+        /**
+         * Cursor
+         *
+         * Pagination cursor
+         */
+        cursor?: string | null;
+        /**
+         * Include Pagination
+         *
+         * Include pagination metadata (cursor)
+         */
+        include_pagination?: boolean;
     };
     url: '/teams/';
 };
@@ -11882,9 +14177,11 @@ export type ListTeamsTeamsGetError = ListTeamsTeamsGetErrors[keyof ListTeamsTeam
 
 export type ListTeamsTeamsGetResponses = {
     /**
+     * Response List Teams Teams  Get
+     *
      * Successful Response
      */
-    200: TeamListResponse;
+    200: TeamListResponse | CursorPaginatedTeamsResponse;
 };
 
 export type ListTeamsTeamsGetResponse = ListTeamsTeamsGetResponses[keyof ListTeamsTeamsGetResponses];
@@ -12029,6 +14326,24 @@ export type ListTeamMembersTeamsTeamIdMembersGetData = {
     };
     query?: {
         /**
+         * Cursor
+         *
+         * Cursor for pagination
+         */
+        cursor?: string | null;
+        /**
+         * Limit
+         *
+         * Maximum number of members to return (default: 50)
+         */
+        limit?: number | null;
+        /**
+         * Include Pagination
+         *
+         * Include cursor pagination metadata in response
+         */
+        include_pagination?: boolean;
+        /**
          * Request
          */
         request?: unknown | null;
@@ -12051,7 +14366,7 @@ export type ListTeamMembersTeamsTeamIdMembersGetResponses = {
      *
      * Successful Response
      */
-    200: Array<TeamMemberResponse>;
+    200: PaginatedTeamMembersResponse | Array<TeamMemberResponse>;
 };
 
 export type ListTeamMembersTeamsTeamIdMembersGetResponse = ListTeamMembersTeamsTeamIdMembersGetResponses[keyof ListTeamMembersTeamsTeamIdMembersGetResponses];
@@ -13736,6 +16051,15 @@ export type GetGatewayModelsLlmchatGatewayModelsGetData = {
     url: '/llmchat/gateway/models';
 };
 
+export type GetGatewayModelsLlmchatGatewayModelsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetGatewayModelsLlmchatGatewayModelsGetError = GetGatewayModelsLlmchatGatewayModelsGetErrors[keyof GetGatewayModelsLlmchatGatewayModelsGetErrors];
+
 export type GetGatewayModelsLlmchatGatewayModelsGetResponses = {
     /**
      * Successful Response
@@ -13902,7 +16226,7 @@ export type UpdateProviderLlmProvidersProviderIdPatchResponses = {
 
 export type UpdateProviderLlmProvidersProviderIdPatchResponse = UpdateProviderLlmProvidersProviderIdPatchResponses[keyof UpdateProviderLlmProvidersProviderIdPatchResponses];
 
-export type ToggleProviderLlmProvidersProviderIdTogglePostData = {
+export type SetProviderStateLlmProvidersProviderIdStatePostData = {
     body?: never;
     path: {
         /**
@@ -13910,27 +16234,34 @@ export type ToggleProviderLlmProvidersProviderIdTogglePostData = {
          */
         provider_id: string;
     };
-    query?: never;
-    url: '/llm/providers/{provider_id}/toggle';
+    query?: {
+        /**
+         * Activate
+         *
+         * Set enabled state. If not provided, inverts current state.
+         */
+        activate?: boolean | null;
+    };
+    url: '/llm/providers/{provider_id}/state';
 };
 
-export type ToggleProviderLlmProvidersProviderIdTogglePostErrors = {
+export type SetProviderStateLlmProvidersProviderIdStatePostErrors = {
     /**
      * Validation Error
      */
     422: HttpValidationError;
 };
 
-export type ToggleProviderLlmProvidersProviderIdTogglePostError = ToggleProviderLlmProvidersProviderIdTogglePostErrors[keyof ToggleProviderLlmProvidersProviderIdTogglePostErrors];
+export type SetProviderStateLlmProvidersProviderIdStatePostError = SetProviderStateLlmProvidersProviderIdStatePostErrors[keyof SetProviderStateLlmProvidersProviderIdStatePostErrors];
 
-export type ToggleProviderLlmProvidersProviderIdTogglePostResponses = {
+export type SetProviderStateLlmProvidersProviderIdStatePostResponses = {
     /**
      * Successful Response
      */
     200: LlmProviderResponse;
 };
 
-export type ToggleProviderLlmProvidersProviderIdTogglePostResponse = ToggleProviderLlmProvidersProviderIdTogglePostResponses[keyof ToggleProviderLlmProvidersProviderIdTogglePostResponses];
+export type SetProviderStateLlmProvidersProviderIdStatePostResponse = SetProviderStateLlmProvidersProviderIdStatePostResponses[keyof SetProviderStateLlmProvidersProviderIdStatePostResponses];
 
 export type CheckProviderHealthLlmProvidersProviderIdHealthPostData = {
     body?: never;
@@ -14127,7 +16458,7 @@ export type UpdateModelLlmModelsModelIdPatchResponses = {
 
 export type UpdateModelLlmModelsModelIdPatchResponse = UpdateModelLlmModelsModelIdPatchResponses[keyof UpdateModelLlmModelsModelIdPatchResponses];
 
-export type ToggleModelLlmModelsModelIdTogglePostData = {
+export type SetModelStateLlmModelsModelIdStatePostData = {
     body?: never;
     path: {
         /**
@@ -14135,27 +16466,34 @@ export type ToggleModelLlmModelsModelIdTogglePostData = {
          */
         model_id: string;
     };
-    query?: never;
-    url: '/llm/models/{model_id}/toggle';
+    query?: {
+        /**
+         * Activate
+         *
+         * Set enabled state. If not provided, inverts current state.
+         */
+        activate?: boolean | null;
+    };
+    url: '/llm/models/{model_id}/state';
 };
 
-export type ToggleModelLlmModelsModelIdTogglePostErrors = {
+export type SetModelStateLlmModelsModelIdStatePostErrors = {
     /**
      * Validation Error
      */
     422: HttpValidationError;
 };
 
-export type ToggleModelLlmModelsModelIdTogglePostError = ToggleModelLlmModelsModelIdTogglePostErrors[keyof ToggleModelLlmModelsModelIdTogglePostErrors];
+export type SetModelStateLlmModelsModelIdStatePostError = SetModelStateLlmModelsModelIdStatePostErrors[keyof SetModelStateLlmModelsModelIdStatePostErrors];
 
-export type ToggleModelLlmModelsModelIdTogglePostResponses = {
+export type SetModelStateLlmModelsModelIdStatePostResponses = {
     /**
      * Successful Response
      */
     200: LlmModelResponse;
 };
 
-export type ToggleModelLlmModelsModelIdTogglePostResponse = ToggleModelLlmModelsModelIdTogglePostResponses[keyof ToggleModelLlmModelsModelIdTogglePostResponses];
+export type SetModelStateLlmModelsModelIdStatePostResponse = SetModelStateLlmModelsModelIdStatePostResponses[keyof SetModelStateLlmModelsModelIdStatePostResponses];
 
 export type GetGatewayModelsLlmGatewayModelsGetData = {
     body?: never;
@@ -14343,7 +16681,7 @@ export type GetModelsPartialAdminLlmModelsHtmlGetResponses = {
 
 export type GetModelsPartialAdminLlmModelsHtmlGetResponse = GetModelsPartialAdminLlmModelsHtmlGetResponses[keyof GetModelsPartialAdminLlmModelsHtmlGetResponses];
 
-export type ToggleProviderHtmlAdminLlmProvidersProviderIdTogglePostData = {
+export type SetProviderStateHtmlAdminLlmProvidersProviderIdStatePostData = {
     body?: never;
     path: {
         /**
@@ -14352,26 +16690,26 @@ export type ToggleProviderHtmlAdminLlmProvidersProviderIdTogglePostData = {
         provider_id: string;
     };
     query?: never;
-    url: '/admin/llm/providers/{provider_id}/toggle';
+    url: '/admin/llm/providers/{provider_id}/state';
 };
 
-export type ToggleProviderHtmlAdminLlmProvidersProviderIdTogglePostErrors = {
+export type SetProviderStateHtmlAdminLlmProvidersProviderIdStatePostErrors = {
     /**
      * Validation Error
      */
     422: HttpValidationError;
 };
 
-export type ToggleProviderHtmlAdminLlmProvidersProviderIdTogglePostError = ToggleProviderHtmlAdminLlmProvidersProviderIdTogglePostErrors[keyof ToggleProviderHtmlAdminLlmProvidersProviderIdTogglePostErrors];
+export type SetProviderStateHtmlAdminLlmProvidersProviderIdStatePostError = SetProviderStateHtmlAdminLlmProvidersProviderIdStatePostErrors[keyof SetProviderStateHtmlAdminLlmProvidersProviderIdStatePostErrors];
 
-export type ToggleProviderHtmlAdminLlmProvidersProviderIdTogglePostResponses = {
+export type SetProviderStateHtmlAdminLlmProvidersProviderIdStatePostResponses = {
     /**
      * Successful Response
      */
     200: string;
 };
 
-export type ToggleProviderHtmlAdminLlmProvidersProviderIdTogglePostResponse = ToggleProviderHtmlAdminLlmProvidersProviderIdTogglePostResponses[keyof ToggleProviderHtmlAdminLlmProvidersProviderIdTogglePostResponses];
+export type SetProviderStateHtmlAdminLlmProvidersProviderIdStatePostResponse = SetProviderStateHtmlAdminLlmProvidersProviderIdStatePostResponses[keyof SetProviderStateHtmlAdminLlmProvidersProviderIdStatePostResponses];
 
 export type CheckProviderHealthAdminLlmProvidersProviderIdHealthPostData = {
     body?: never;
@@ -14431,7 +16769,7 @@ export type DeleteProviderHtmlAdminLlmProvidersProviderIdDeleteResponses = {
 
 export type DeleteProviderHtmlAdminLlmProvidersProviderIdDeleteResponse = DeleteProviderHtmlAdminLlmProvidersProviderIdDeleteResponses[keyof DeleteProviderHtmlAdminLlmProvidersProviderIdDeleteResponses];
 
-export type ToggleModelHtmlAdminLlmModelsModelIdTogglePostData = {
+export type SetModelStateHtmlAdminLlmModelsModelIdStatePostData = {
     body?: never;
     path: {
         /**
@@ -14440,26 +16778,26 @@ export type ToggleModelHtmlAdminLlmModelsModelIdTogglePostData = {
         model_id: string;
     };
     query?: never;
-    url: '/admin/llm/models/{model_id}/toggle';
+    url: '/admin/llm/models/{model_id}/state';
 };
 
-export type ToggleModelHtmlAdminLlmModelsModelIdTogglePostErrors = {
+export type SetModelStateHtmlAdminLlmModelsModelIdStatePostErrors = {
     /**
      * Validation Error
      */
     422: HttpValidationError;
 };
 
-export type ToggleModelHtmlAdminLlmModelsModelIdTogglePostError = ToggleModelHtmlAdminLlmModelsModelIdTogglePostErrors[keyof ToggleModelHtmlAdminLlmModelsModelIdTogglePostErrors];
+export type SetModelStateHtmlAdminLlmModelsModelIdStatePostError = SetModelStateHtmlAdminLlmModelsModelIdStatePostErrors[keyof SetModelStateHtmlAdminLlmModelsModelIdStatePostErrors];
 
-export type ToggleModelHtmlAdminLlmModelsModelIdTogglePostResponses = {
+export type SetModelStateHtmlAdminLlmModelsModelIdStatePostResponses = {
     /**
      * Successful Response
      */
     200: string;
 };
 
-export type ToggleModelHtmlAdminLlmModelsModelIdTogglePostResponse = ToggleModelHtmlAdminLlmModelsModelIdTogglePostResponses[keyof ToggleModelHtmlAdminLlmModelsModelIdTogglePostResponses];
+export type SetModelStateHtmlAdminLlmModelsModelIdStatePostResponse = SetModelStateHtmlAdminLlmModelsModelIdStatePostResponses[keyof SetModelStateHtmlAdminLlmModelsModelIdStatePostResponses];
 
 export type DeleteModelHtmlAdminLlmModelsModelIdDeleteData = {
     body?: never;
@@ -14562,6 +16900,29 @@ export type GetProviderDefaultsAdminLlmProviderDefaultsGetResponses = {
     200: unknown;
 };
 
+export type GetProviderConfigsAdminLlmProviderConfigsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/llm/provider-configs';
+};
+
+export type GetProviderConfigsAdminLlmProviderConfigsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetProviderConfigsAdminLlmProviderConfigsGetError = GetProviderConfigsAdminLlmProviderConfigsGetErrors[keyof GetProviderConfigsAdminLlmProviderConfigsGetErrors];
+
+export type GetProviderConfigsAdminLlmProviderConfigsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
 export type FetchProviderModelsAdminLlmProvidersProviderIdFetchModelsPostData = {
     body?: never;
     path: {
@@ -14618,6 +16979,82 @@ export type SyncProviderModelsAdminLlmProvidersProviderIdSyncModelsPostResponses
     200: unknown;
 };
 
+export type CancelRunCancellationCancelPostData = {
+    body: CancelRequest;
+    path?: never;
+    query?: never;
+    url: '/cancellation/cancel';
+};
+
+export type CancelRunCancellationCancelPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CancelRunCancellationCancelPostError = CancelRunCancellationCancelPostErrors[keyof CancelRunCancellationCancelPostErrors];
+
+export type CancelRunCancellationCancelPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: CancelResponse;
+};
+
+export type CancelRunCancellationCancelPostResponse = CancelRunCancellationCancelPostResponses[keyof CancelRunCancellationCancelPostResponses];
+
+export type GetStatusCancellationStatusRequestIdGetData = {
+    body?: never;
+    path: {
+        /**
+         * Request Id
+         */
+        request_id: string;
+    };
+    query?: never;
+    url: '/cancellation/status/{request_id}';
+};
+
+export type GetStatusCancellationStatusRequestIdGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetStatusCancellationStatusRequestIdGetError = GetStatusCancellationStatusRequestIdGetErrors[keyof GetStatusCancellationStatusRequestIdGetErrors];
+
+export type GetStatusCancellationStatusRequestIdGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type GetOverviewPartialAdminOverviewPartialGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/overview/partial';
+};
+
+export type GetOverviewPartialAdminOverviewPartialGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetOverviewPartialAdminOverviewPartialGetError = GetOverviewPartialAdminOverviewPartialGetErrors[keyof GetOverviewPartialAdminOverviewPartialGetErrors];
+
+export type GetOverviewPartialAdminOverviewPartialGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
 export type GetGlobalPassthroughHeadersAdminConfigPassthroughHeadersGetData = {
     body?: never;
     path?: never;
@@ -14668,6 +17105,151 @@ export type UpdateGlobalPassthroughHeadersAdminConfigPassthroughHeadersPutRespon
 
 export type UpdateGlobalPassthroughHeadersAdminConfigPassthroughHeadersPutResponse = UpdateGlobalPassthroughHeadersAdminConfigPassthroughHeadersPutResponses[keyof UpdateGlobalPassthroughHeadersAdminConfigPassthroughHeadersPutResponses];
 
+export type InvalidatePassthroughHeadersCacheAdminConfigPassthroughHeadersInvalidateCachePostData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/config/passthrough-headers/invalidate-cache';
+};
+
+export type InvalidatePassthroughHeadersCacheAdminConfigPassthroughHeadersInvalidateCachePostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type InvalidatePassthroughHeadersCacheAdminConfigPassthroughHeadersInvalidateCachePostError = InvalidatePassthroughHeadersCacheAdminConfigPassthroughHeadersInvalidateCachePostErrors[keyof InvalidatePassthroughHeadersCacheAdminConfigPassthroughHeadersInvalidateCachePostErrors];
+
+export type InvalidatePassthroughHeadersCacheAdminConfigPassthroughHeadersInvalidateCachePostResponses = {
+    /**
+     * Response Invalidate Passthrough Headers Cache Admin Config Passthrough Headers Invalidate Cache Post
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type InvalidatePassthroughHeadersCacheAdminConfigPassthroughHeadersInvalidateCachePostResponse = InvalidatePassthroughHeadersCacheAdminConfigPassthroughHeadersInvalidateCachePostResponses[keyof InvalidatePassthroughHeadersCacheAdminConfigPassthroughHeadersInvalidateCachePostResponses];
+
+export type GetPassthroughHeadersCacheStatsAdminConfigPassthroughHeadersCacheStatsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/config/passthrough-headers/cache-stats';
+};
+
+export type GetPassthroughHeadersCacheStatsAdminConfigPassthroughHeadersCacheStatsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetPassthroughHeadersCacheStatsAdminConfigPassthroughHeadersCacheStatsGetError = GetPassthroughHeadersCacheStatsAdminConfigPassthroughHeadersCacheStatsGetErrors[keyof GetPassthroughHeadersCacheStatsAdminConfigPassthroughHeadersCacheStatsGetErrors];
+
+export type GetPassthroughHeadersCacheStatsAdminConfigPassthroughHeadersCacheStatsGetResponses = {
+    /**
+     * Response Get Passthrough Headers Cache Stats Admin Config Passthrough Headers Cache Stats Get
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type GetPassthroughHeadersCacheStatsAdminConfigPassthroughHeadersCacheStatsGetResponse = GetPassthroughHeadersCacheStatsAdminConfigPassthroughHeadersCacheStatsGetResponses[keyof GetPassthroughHeadersCacheStatsAdminConfigPassthroughHeadersCacheStatsGetResponses];
+
+export type InvalidateA2aStatsCacheAdminCacheA2aStatsInvalidatePostData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/cache/a2a-stats/invalidate';
+};
+
+export type InvalidateA2aStatsCacheAdminCacheA2aStatsInvalidatePostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type InvalidateA2aStatsCacheAdminCacheA2aStatsInvalidatePostError = InvalidateA2aStatsCacheAdminCacheA2aStatsInvalidatePostErrors[keyof InvalidateA2aStatsCacheAdminCacheA2aStatsInvalidatePostErrors];
+
+export type InvalidateA2aStatsCacheAdminCacheA2aStatsInvalidatePostResponses = {
+    /**
+     * Response Invalidate A2A Stats Cache Admin Cache A2A Stats Invalidate Post
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type InvalidateA2aStatsCacheAdminCacheA2aStatsInvalidatePostResponse = InvalidateA2aStatsCacheAdminCacheA2aStatsInvalidatePostResponses[keyof InvalidateA2aStatsCacheAdminCacheA2aStatsInvalidatePostResponses];
+
+export type GetA2aStatsCacheStatsAdminCacheA2aStatsStatsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/cache/a2a-stats/stats';
+};
+
+export type GetA2aStatsCacheStatsAdminCacheA2aStatsStatsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetA2aStatsCacheStatsAdminCacheA2aStatsStatsGetError = GetA2aStatsCacheStatsAdminCacheA2aStatsStatsGetErrors[keyof GetA2aStatsCacheStatsAdminCacheA2aStatsStatsGetErrors];
+
+export type GetA2aStatsCacheStatsAdminCacheA2aStatsStatsGetResponses = {
+    /**
+     * Response Get A2A Stats Cache Stats Admin Cache A2A Stats Stats Get
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type GetA2aStatsCacheStatsAdminCacheA2aStatsStatsGetResponse = GetA2aStatsCacheStatsAdminCacheA2aStatsStatsGetResponses[keyof GetA2aStatsCacheStatsAdminCacheA2aStatsStatsGetResponses];
+
+export type GetMcpSessionPoolMetricsAdminMcpPoolMetricsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/mcp-pool/metrics';
+};
+
+export type GetMcpSessionPoolMetricsAdminMcpPoolMetricsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetMcpSessionPoolMetricsAdminMcpPoolMetricsGetError = GetMcpSessionPoolMetricsAdminMcpPoolMetricsGetErrors[keyof GetMcpSessionPoolMetricsAdminMcpPoolMetricsGetErrors];
+
+export type GetMcpSessionPoolMetricsAdminMcpPoolMetricsGetResponses = {
+    /**
+     * Response Get Mcp Session Pool Metrics Admin Mcp Pool Metrics Get
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type GetMcpSessionPoolMetricsAdminMcpPoolMetricsGetResponse = GetMcpSessionPoolMetricsAdminMcpPoolMetricsGetResponses[keyof GetMcpSessionPoolMetricsAdminMcpPoolMetricsGetResponses];
+
 export type GetConfigurationSettingsAdminConfigSettingsGetData = {
     body?: never;
     path?: never;
@@ -14702,6 +17284,18 @@ export type AdminListServersAdminServersGetData = {
     path?: never;
     query?: {
         /**
+         * Page
+         *
+         * Page number (1-indexed)
+         */
+        page?: number;
+        /**
+         * Per Page
+         *
+         * Items per page
+         */
+        per_page?: number;
+        /**
          * Include Inactive
          */
         include_inactive?: boolean;
@@ -14720,11 +17314,9 @@ export type AdminListServersAdminServersGetError = AdminListServersAdminServersG
 
 export type AdminListServersAdminServersGetResponses = {
     /**
-     * Response Admin List Servers Admin Servers Get
-     *
      * Successful Response
      */
-    200: Array<ServerRead>;
+    200: PaginatedResponse;
 };
 
 export type AdminListServersAdminServersGetResponse = AdminListServersAdminServersGetResponses[keyof AdminListServersAdminServersGetResponses];
@@ -14753,6 +17345,58 @@ export type AdminAddServerAdminServersPostResponses = {
 };
 
 export type AdminAddServerAdminServersPostResponse = AdminAddServerAdminServersPostResponses[keyof AdminAddServerAdminServersPostResponses];
+
+export type AdminServersPartialHtmlAdminServersPartialGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page
+         *
+         * Page number (1-indexed)
+         */
+        page?: number;
+        /**
+         * Per Page
+         *
+         * Items per page
+         */
+        per_page?: number;
+        /**
+         * Include Inactive
+         */
+        include_inactive?: boolean;
+        /**
+         * Render
+         */
+        render?: string | null;
+        /**
+         * Team Id
+         *
+         * Filter by team ID
+         */
+        team_id?: string | null;
+    };
+    url: '/admin/servers/partial';
+};
+
+export type AdminServersPartialHtmlAdminServersPartialGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminServersPartialHtmlAdminServersPartialGetError = AdminServersPartialHtmlAdminServersPartialGetErrors[keyof AdminServersPartialHtmlAdminServersPartialGetErrors];
+
+export type AdminServersPartialHtmlAdminServersPartialGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: string;
+};
+
+export type AdminServersPartialHtmlAdminServersPartialGetResponse = AdminServersPartialHtmlAdminServersPartialGetResponses[keyof AdminServersPartialHtmlAdminServersPartialGetResponses];
 
 export type AdminGetServerAdminServersServerIdGetData = {
     body?: never;
@@ -14812,7 +17456,7 @@ export type AdminEditServerAdminServersServerIdEditPostResponses = {
     200: unknown;
 };
 
-export type AdminToggleServerAdminServersServerIdTogglePostData = {
+export type AdminSetServerStateAdminServersServerIdStatePostData = {
     body?: never;
     path: {
         /**
@@ -14821,19 +17465,19 @@ export type AdminToggleServerAdminServersServerIdTogglePostData = {
         server_id: string;
     };
     query?: never;
-    url: '/admin/servers/{server_id}/toggle';
+    url: '/admin/servers/{server_id}/state';
 };
 
-export type AdminToggleServerAdminServersServerIdTogglePostErrors = {
+export type AdminSetServerStateAdminServersServerIdStatePostErrors = {
     /**
      * Validation Error
      */
     422: HttpValidationError;
 };
 
-export type AdminToggleServerAdminServersServerIdTogglePostError = AdminToggleServerAdminServersServerIdTogglePostErrors[keyof AdminToggleServerAdminServersServerIdTogglePostErrors];
+export type AdminSetServerStateAdminServersServerIdStatePostError = AdminSetServerStateAdminServersServerIdStatePostErrors[keyof AdminSetServerStateAdminServersServerIdStatePostErrors];
 
-export type AdminToggleServerAdminServersServerIdTogglePostResponses = {
+export type AdminSetServerStateAdminServersServerIdStatePostResponses = {
     /**
      * Successful Response
      */
@@ -14873,6 +17517,18 @@ export type AdminListResourcesAdminResourcesGetData = {
     path?: never;
     query?: {
         /**
+         * Page
+         *
+         * Page number (1-indexed)
+         */
+        page?: number;
+        /**
+         * Per Page
+         *
+         * Items per page
+         */
+        per_page?: number;
+        /**
          * Include Inactive
          */
         include_inactive?: boolean;
@@ -14891,11 +17547,9 @@ export type AdminListResourcesAdminResourcesGetError = AdminListResourcesAdminRe
 
 export type AdminListResourcesAdminResourcesGetResponses = {
     /**
-     * Response Admin List Resources Admin Resources Get
-     *
      * Successful Response
      */
-    200: Array<ResourceRead>;
+    200: PaginatedResponse;
 };
 
 export type AdminListResourcesAdminResourcesGetResponse = AdminListResourcesAdminResourcesGetResponses[keyof AdminListResourcesAdminResourcesGetResponses];
@@ -14928,6 +17582,18 @@ export type AdminListPromptsAdminPromptsGetData = {
     path?: never;
     query?: {
         /**
+         * Page
+         *
+         * Page number (1-indexed)
+         */
+        page?: number;
+        /**
+         * Per Page
+         *
+         * Items per page
+         */
+        per_page?: number;
+        /**
          * Include Inactive
          */
         include_inactive?: boolean;
@@ -14946,11 +17612,9 @@ export type AdminListPromptsAdminPromptsGetError = AdminListPromptsAdminPromptsG
 
 export type AdminListPromptsAdminPromptsGetResponses = {
     /**
-     * Response Admin List Prompts Admin Prompts Get
-     *
      * Successful Response
      */
-    200: Array<PromptRead>;
+    200: PaginatedResponse;
 };
 
 export type AdminListPromptsAdminPromptsGetResponse = AdminListPromptsAdminPromptsGetResponses[keyof AdminListPromptsAdminPromptsGetResponses];
@@ -14983,6 +17647,18 @@ export type AdminListGatewaysAdminGatewaysGetData = {
     path?: never;
     query?: {
         /**
+         * Page
+         *
+         * Page number (1-indexed)
+         */
+        page?: number;
+        /**
+         * Per Page
+         *
+         * Items per page
+         */
+        per_page?: number;
+        /**
          * Include Inactive
          */
         include_inactive?: boolean;
@@ -15001,11 +17677,9 @@ export type AdminListGatewaysAdminGatewaysGetError = AdminListGatewaysAdminGatew
 
 export type AdminListGatewaysAdminGatewaysGetResponses = {
     /**
-     * Response Admin List Gateways Admin Gateways Get
-     *
      * Successful Response
      */
-    200: Array<GatewayRead>;
+    200: PaginatedResponse;
 };
 
 export type AdminListGatewaysAdminGatewaysGetResponse = AdminListGatewaysAdminGatewaysGetResponses[keyof AdminListGatewaysAdminGatewaysGetResponses];
@@ -15033,41 +17707,7 @@ export type AdminAddGatewayAdminGatewaysPostResponses = {
     200: unknown;
 };
 
-export type AdminListGatewayIdsAdminGatewaysIdsGetData = {
-    body?: never;
-    path?: never;
-    query?: {
-        /**
-         * Include Inactive
-         */
-        include_inactive?: boolean;
-    };
-    url: '/admin/gateways/ids';
-};
-
-export type AdminListGatewayIdsAdminGatewaysIdsGetErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type AdminListGatewayIdsAdminGatewaysIdsGetError = AdminListGatewayIdsAdminGatewaysIdsGetErrors[keyof AdminListGatewayIdsAdminGatewaysIdsGetErrors];
-
-export type AdminListGatewayIdsAdminGatewaysIdsGetResponses = {
-    /**
-     * Response Admin List Gateway Ids Admin Gateways Ids Get
-     *
-     * Successful Response
-     */
-    200: {
-        [key: string]: unknown;
-    };
-};
-
-export type AdminListGatewayIdsAdminGatewaysIdsGetResponse = AdminListGatewayIdsAdminGatewaysIdsGetResponses[keyof AdminListGatewayIdsAdminGatewaysIdsGetResponses];
-
-export type AdminToggleGatewayAdminGatewaysGatewayIdTogglePostData = {
+export type AdminSetGatewayStateAdminGatewaysGatewayIdStatePostData = {
     body?: never;
     path: {
         /**
@@ -15076,19 +17716,19 @@ export type AdminToggleGatewayAdminGatewaysGatewayIdTogglePostData = {
         gateway_id: string;
     };
     query?: never;
-    url: '/admin/gateways/{gateway_id}/toggle';
+    url: '/admin/gateways/{gateway_id}/state';
 };
 
-export type AdminToggleGatewayAdminGatewaysGatewayIdTogglePostErrors = {
+export type AdminSetGatewayStateAdminGatewaysGatewayIdStatePostErrors = {
     /**
      * Validation Error
      */
     422: HttpValidationError;
 };
 
-export type AdminToggleGatewayAdminGatewaysGatewayIdTogglePostError = AdminToggleGatewayAdminGatewaysGatewayIdTogglePostErrors[keyof AdminToggleGatewayAdminGatewaysGatewayIdTogglePostErrors];
+export type AdminSetGatewayStateAdminGatewaysGatewayIdStatePostError = AdminSetGatewayStateAdminGatewaysGatewayIdStatePostErrors[keyof AdminSetGatewayStateAdminGatewaysGatewayIdStatePostErrors];
 
-export type AdminToggleGatewayAdminGatewaysGatewayIdTogglePostResponses = {
+export type AdminSetGatewayStateAdminGatewaysGatewayIdStatePostResponses = {
     /**
      * Successful Response
      */
@@ -15100,13 +17740,15 @@ export type AdminHomeAdminGetData = {
     path?: never;
     query?: {
         /**
-         * Team Id
-         */
-        team_id?: string | null;
-        /**
          * Include Inactive
          */
         include_inactive?: boolean;
+        /**
+         * Team Id
+         *
+         * Filter by team ID
+         */
+        team_id?: string | null;
     };
     url: '/admin/';
 };
@@ -15171,6 +17813,20 @@ export type AdminLogoutAdminLogoutPostResponses = {
     200: unknown;
 };
 
+export type AdminLogoutAdminLogoutPost2Data = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/logout';
+};
+
+export type AdminLogoutAdminLogoutPost2Responses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
 export type ChangePasswordRequiredPageAdminChangePasswordRequiredGetData = {
     body?: never;
     path?: never;
@@ -15201,10 +17857,180 @@ export type ChangePasswordRequiredHandlerAdminChangePasswordRequiredPostResponse
     200: unknown;
 };
 
+export type AdminGetAllTeamIdsAdminTeamsIdsGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Include Inactive
+         */
+        include_inactive?: boolean;
+        /**
+         * Visibility
+         *
+         * Filter by visibility
+         */
+        visibility?: string | null;
+        /**
+         * Q
+         *
+         * Search query
+         */
+        q?: string | null;
+    };
+    url: '/admin/teams/ids';
+};
+
+export type AdminGetAllTeamIdsAdminTeamsIdsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminGetAllTeamIdsAdminTeamsIdsGetError = AdminGetAllTeamIdsAdminTeamsIdsGetErrors[keyof AdminGetAllTeamIdsAdminTeamsIdsGetErrors];
+
+export type AdminGetAllTeamIdsAdminTeamsIdsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type AdminSearchTeamsAdminTeamsSearchGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Q
+         *
+         * Search query
+         */
+        q?: string;
+        /**
+         * Include Inactive
+         */
+        include_inactive?: boolean;
+        /**
+         * Limit
+         *
+         * Max results
+         */
+        limit?: number;
+        /**
+         * Visibility
+         *
+         * Filter by visibility
+         */
+        visibility?: string | null;
+    };
+    url: '/admin/teams/search';
+};
+
+export type AdminSearchTeamsAdminTeamsSearchGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminSearchTeamsAdminTeamsSearchGetError = AdminSearchTeamsAdminTeamsSearchGetErrors[keyof AdminSearchTeamsAdminTeamsSearchGetErrors];
+
+export type AdminSearchTeamsAdminTeamsSearchGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type AdminTeamsPartialHtmlAdminTeamsPartialGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page
+         *
+         * Page number
+         */
+        page?: number;
+        /**
+         * Per Page
+         *
+         * Items per page
+         */
+        per_page?: number;
+        /**
+         * Include Inactive
+         *
+         * Include inactive teams
+         */
+        include_inactive?: boolean;
+        /**
+         * Visibility
+         *
+         * Filter by visibility
+         */
+        visibility?: string | null;
+        /**
+         * Render
+         *
+         * Render mode: 'controls' for pagination controls only
+         */
+        render?: string | null;
+        /**
+         * Q
+         *
+         * Search query
+         */
+        q?: string | null;
+        /**
+         * Relationship
+         *
+         * Filter by relationship: owner, member, public
+         */
+        relationship?: string | null;
+    };
+    url: '/admin/teams/partial';
+};
+
+export type AdminTeamsPartialHtmlAdminTeamsPartialGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminTeamsPartialHtmlAdminTeamsPartialGetError = AdminTeamsPartialHtmlAdminTeamsPartialGetErrors[keyof AdminTeamsPartialHtmlAdminTeamsPartialGetErrors];
+
+export type AdminTeamsPartialHtmlAdminTeamsPartialGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
 export type AdminListTeamsAdminTeamsGetData = {
     body?: never;
     path?: never;
     query?: {
+        /**
+         * Page
+         *
+         * Page number
+         */
+        page?: number;
+        /**
+         * Per Page
+         *
+         * Items per page
+         */
+        per_page?: number;
+        /**
+         * Q
+         *
+         * Search query
+         */
+        q?: string | null;
         /**
          * Unified
          */
@@ -15260,7 +18086,20 @@ export type AdminViewTeamMembersAdminTeamsTeamIdMembersGetData = {
          */
         team_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Page
+         *
+         * Page number (1-indexed)
+         */
+        page?: number;
+        /**
+         * Per Page
+         *
+         * Items per page
+         */
+        per_page?: number;
+    };
     url: '/admin/teams/{team_id}/members';
 };
 
@@ -15274,6 +18113,34 @@ export type AdminViewTeamMembersAdminTeamsTeamIdMembersGetErrors = {
 export type AdminViewTeamMembersAdminTeamsTeamIdMembersGetError = AdminViewTeamMembersAdminTeamsTeamIdMembersGetErrors[keyof AdminViewTeamMembersAdminTeamsTeamIdMembersGetErrors];
 
 export type AdminViewTeamMembersAdminTeamsTeamIdMembersGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type AdminAddTeamMembersViewAdminTeamsTeamIdMembersAddGetData = {
+    body?: never;
+    path: {
+        /**
+         * Team Id
+         */
+        team_id: string;
+    };
+    query?: never;
+    url: '/admin/teams/{team_id}/members/add';
+};
+
+export type AdminAddTeamMembersViewAdminTeamsTeamIdMembersAddGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminAddTeamMembersViewAdminTeamsTeamIdMembersAddGetError = AdminAddTeamMembersViewAdminTeamsTeamIdMembersAddGetErrors[keyof AdminAddTeamMembersViewAdminTeamsTeamIdMembersAddGetErrors];
+
+export type AdminAddTeamMembersViewAdminTeamsTeamIdMembersAddGetResponses = {
     /**
      * Successful Response
      */
@@ -15364,7 +18231,7 @@ export type AdminDeleteTeamAdminTeamsTeamIdDeleteResponses = {
     200: unknown;
 };
 
-export type AdminAddTeamMemberAdminTeamsTeamIdAddMemberPostData = {
+export type AdminAddTeamMembersAdminTeamsTeamIdAddMemberPostData = {
     body?: never;
     path: {
         /**
@@ -15376,16 +18243,16 @@ export type AdminAddTeamMemberAdminTeamsTeamIdAddMemberPostData = {
     url: '/admin/teams/{team_id}/add-member';
 };
 
-export type AdminAddTeamMemberAdminTeamsTeamIdAddMemberPostErrors = {
+export type AdminAddTeamMembersAdminTeamsTeamIdAddMemberPostErrors = {
     /**
      * Validation Error
      */
     422: HttpValidationError;
 };
 
-export type AdminAddTeamMemberAdminTeamsTeamIdAddMemberPostError = AdminAddTeamMemberAdminTeamsTeamIdAddMemberPostErrors[keyof AdminAddTeamMemberAdminTeamsTeamIdAddMemberPostErrors];
+export type AdminAddTeamMembersAdminTeamsTeamIdAddMemberPostError = AdminAddTeamMembersAdminTeamsTeamIdAddMemberPostErrors[keyof AdminAddTeamMembersAdminTeamsTeamIdAddMemberPostErrors];
 
-export type AdminAddTeamMemberAdminTeamsTeamIdAddMemberPostResponses = {
+export type AdminAddTeamMembersAdminTeamsTeamIdAddMemberPostResponses = {
     /**
      * Successful Response
      */
@@ -15631,7 +18498,20 @@ export type AdminRejectJoinRequestAdminTeamsTeamIdJoinRequestsRequestIdRejectPos
 export type AdminListUsersAdminUsersGetData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Page
+         *
+         * Page number (1-indexed)
+         */
+        page?: number;
+        /**
+         * Per Page
+         *
+         * Items per page
+         */
+        per_page?: number;
+    };
     url: '/admin/users';
 };
 
@@ -15668,6 +18548,178 @@ export type AdminCreateUserAdminUsersPostErrors = {
 export type AdminCreateUserAdminUsersPostError = AdminCreateUserAdminUsersPostErrors[keyof AdminCreateUserAdminUsersPostErrors];
 
 export type AdminCreateUserAdminUsersPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type AdminUsersPartialHtmlAdminUsersPartialGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page
+         *
+         * Page number (1-indexed)
+         */
+        page?: number;
+        /**
+         * Per Page
+         *
+         * Items per page
+         */
+        per_page?: number;
+        /**
+         * Render
+         *
+         * Render mode: 'selector' for user selector items, 'controls' for pagination controls
+         */
+        render?: string | null;
+        /**
+         * Team Id
+         *
+         * Filter by team ID
+         */
+        team_id?: string | null;
+    };
+    url: '/admin/users/partial';
+};
+
+export type AdminUsersPartialHtmlAdminUsersPartialGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminUsersPartialHtmlAdminUsersPartialGetError = AdminUsersPartialHtmlAdminUsersPartialGetErrors[keyof AdminUsersPartialHtmlAdminUsersPartialGetErrors];
+
+export type AdminUsersPartialHtmlAdminUsersPartialGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: string;
+};
+
+export type AdminUsersPartialHtmlAdminUsersPartialGetResponse = AdminUsersPartialHtmlAdminUsersPartialGetResponses[keyof AdminUsersPartialHtmlAdminUsersPartialGetResponses];
+
+export type AdminTeamMembersPartialHtmlAdminTeamsTeamIdMembersPartialGetData = {
+    body?: never;
+    path: {
+        /**
+         * Team Id
+         */
+        team_id: string;
+    };
+    query?: {
+        /**
+         * Page
+         *
+         * Page number (1-indexed)
+         */
+        page?: number;
+        /**
+         * Per Page
+         *
+         * Items per page
+         */
+        per_page?: number;
+    };
+    url: '/admin/teams/{team_id}/members/partial';
+};
+
+export type AdminTeamMembersPartialHtmlAdminTeamsTeamIdMembersPartialGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminTeamMembersPartialHtmlAdminTeamsTeamIdMembersPartialGetError = AdminTeamMembersPartialHtmlAdminTeamsTeamIdMembersPartialGetErrors[keyof AdminTeamMembersPartialHtmlAdminTeamsTeamIdMembersPartialGetErrors];
+
+export type AdminTeamMembersPartialHtmlAdminTeamsTeamIdMembersPartialGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: string;
+};
+
+export type AdminTeamMembersPartialHtmlAdminTeamsTeamIdMembersPartialGetResponse = AdminTeamMembersPartialHtmlAdminTeamsTeamIdMembersPartialGetResponses[keyof AdminTeamMembersPartialHtmlAdminTeamsTeamIdMembersPartialGetResponses];
+
+export type AdminTeamNonMembersPartialHtmlAdminTeamsTeamIdNonMembersPartialGetData = {
+    body?: never;
+    path: {
+        /**
+         * Team Id
+         */
+        team_id: string;
+    };
+    query?: {
+        /**
+         * Page
+         *
+         * Page number (1-indexed)
+         */
+        page?: number;
+        /**
+         * Per Page
+         *
+         * Items per page
+         */
+        per_page?: number;
+    };
+    url: '/admin/teams/{team_id}/non-members/partial';
+};
+
+export type AdminTeamNonMembersPartialHtmlAdminTeamsTeamIdNonMembersPartialGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminTeamNonMembersPartialHtmlAdminTeamsTeamIdNonMembersPartialGetError = AdminTeamNonMembersPartialHtmlAdminTeamsTeamIdNonMembersPartialGetErrors[keyof AdminTeamNonMembersPartialHtmlAdminTeamsTeamIdNonMembersPartialGetErrors];
+
+export type AdminTeamNonMembersPartialHtmlAdminTeamsTeamIdNonMembersPartialGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: string;
+};
+
+export type AdminTeamNonMembersPartialHtmlAdminTeamsTeamIdNonMembersPartialGetResponse = AdminTeamNonMembersPartialHtmlAdminTeamsTeamIdNonMembersPartialGetResponses[keyof AdminTeamNonMembersPartialHtmlAdminTeamsTeamIdNonMembersPartialGetResponses];
+
+export type AdminSearchUsersAdminUsersSearchGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Q
+         *
+         * Search query
+         */
+        q?: string;
+        /**
+         * Limit
+         *
+         * Maximum number of results to return
+         */
+        limit?: number;
+    };
+    url: '/admin/users/search';
+};
+
+export type AdminSearchUsersAdminUsersSearchGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminSearchUsersAdminUsersSearchGetError = AdminSearchUsersAdminUsersSearchGetErrors[keyof AdminSearchUsersAdminUsersSearchGetErrors];
+
+export type AdminSearchUsersAdminUsersSearchGetResponses = {
     /**
      * Successful Response
      */
@@ -15877,13 +18929,9 @@ export type AdminListToolsAdminToolsGetError = AdminListToolsAdminToolsGetErrors
 
 export type AdminListToolsAdminToolsGetResponses = {
     /**
-     * Response Admin List Tools Admin Tools Get
-     *
      * Successful Response
      */
-    200: {
-        [key: string]: unknown;
-    };
+    200: PaginatedResponse;
 };
 
 export type AdminListToolsAdminToolsGetResponse = AdminListToolsAdminToolsGetResponses[keyof AdminListToolsAdminToolsGetResponses];
@@ -15943,6 +18991,12 @@ export type AdminToolsPartialHtmlAdminToolsPartialGetData = {
          * Filter by gateway ID(s), comma-separated
          */
         gateway_id?: string | null;
+        /**
+         * Team Id
+         *
+         * Filter by team ID
+         */
+        team_id?: string | null;
     };
     url: '/admin/tools/partial';
 };
@@ -15965,6 +19019,60 @@ export type AdminToolsPartialHtmlAdminToolsPartialGetResponses = {
 
 export type AdminToolsPartialHtmlAdminToolsPartialGetResponse = AdminToolsPartialHtmlAdminToolsPartialGetResponses[keyof AdminToolsPartialHtmlAdminToolsPartialGetResponses];
 
+export type AdminToolOpsPartialAdminToolOpsPartialGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page
+         *
+         * Page number
+         */
+        page?: number;
+        /**
+         * Per Page
+         *
+         * Items per page
+         */
+        per_page?: number;
+        /**
+         * Include Inactive
+         */
+        include_inactive?: boolean;
+        /**
+         * Gateway Id
+         *
+         * Filter by gateway ID(s), comma-separated
+         */
+        gateway_id?: string | null;
+        /**
+         * Team Id
+         *
+         * Filter by team ID
+         */
+        team_id?: string | null;
+    };
+    url: '/admin/tool-ops/partial';
+};
+
+export type AdminToolOpsPartialAdminToolOpsPartialGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminToolOpsPartialAdminToolOpsPartialGetError = AdminToolOpsPartialAdminToolOpsPartialGetErrors[keyof AdminToolOpsPartialAdminToolOpsPartialGetErrors];
+
+export type AdminToolOpsPartialAdminToolOpsPartialGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: string;
+};
+
+export type AdminToolOpsPartialAdminToolOpsPartialGetResponse = AdminToolOpsPartialAdminToolOpsPartialGetResponses[keyof AdminToolOpsPartialAdminToolOpsPartialGetResponses];
+
 export type AdminGetAllToolIdsAdminToolsIdsGetData = {
     body?: never;
     path?: never;
@@ -15979,6 +19087,12 @@ export type AdminGetAllToolIdsAdminToolsIdsGetData = {
          * Filter by gateway ID(s), comma-separated
          */
         gateway_id?: string | null;
+        /**
+         * Team Id
+         *
+         * Filter by team ID
+         */
+        team_id?: string | null;
     };
     url: '/admin/tools/ids';
 };
@@ -16025,6 +19139,12 @@ export type AdminSearchToolsAdminToolsSearchGetData = {
          * Filter by gateway ID(s), comma-separated
          */
         gateway_id?: string | null;
+        /**
+         * Team Id
+         *
+         * Filter by team ID
+         */
+        team_id?: string | null;
     };
     url: '/admin/tools/search';
 };
@@ -16051,10 +19171,14 @@ export type AdminPromptsPartialHtmlAdminPromptsPartialGetData = {
     query?: {
         /**
          * Page
+         *
+         * Page number (1-indexed)
          */
         page?: number;
         /**
          * Per Page
+         *
+         * Items per page
          */
         per_page?: number;
         /**
@@ -16071,6 +19195,12 @@ export type AdminPromptsPartialHtmlAdminPromptsPartialGetData = {
          * Filter by gateway ID(s), comma-separated
          */
         gateway_id?: string | null;
+        /**
+         * Team Id
+         *
+         * Filter by team ID
+         */
+        team_id?: string | null;
     };
     url: '/admin/prompts/partial';
 };
@@ -16092,6 +19222,214 @@ export type AdminPromptsPartialHtmlAdminPromptsPartialGetResponses = {
 };
 
 export type AdminPromptsPartialHtmlAdminPromptsPartialGetResponse = AdminPromptsPartialHtmlAdminPromptsPartialGetResponses[keyof AdminPromptsPartialHtmlAdminPromptsPartialGetResponses];
+
+export type AdminGatewaysPartialHtmlAdminGatewaysPartialGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page
+         *
+         * Page number (1-indexed)
+         */
+        page?: number;
+        /**
+         * Per Page
+         *
+         * Items per page
+         */
+        per_page?: number;
+        /**
+         * Include Inactive
+         */
+        include_inactive?: boolean;
+        /**
+         * Render
+         */
+        render?: string | null;
+        /**
+         * Team Id
+         *
+         * Filter by team ID
+         */
+        team_id?: string | null;
+    };
+    url: '/admin/gateways/partial';
+};
+
+export type AdminGatewaysPartialHtmlAdminGatewaysPartialGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminGatewaysPartialHtmlAdminGatewaysPartialGetError = AdminGatewaysPartialHtmlAdminGatewaysPartialGetErrors[keyof AdminGatewaysPartialHtmlAdminGatewaysPartialGetErrors];
+
+export type AdminGatewaysPartialHtmlAdminGatewaysPartialGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: string;
+};
+
+export type AdminGatewaysPartialHtmlAdminGatewaysPartialGetResponse = AdminGatewaysPartialHtmlAdminGatewaysPartialGetResponses[keyof AdminGatewaysPartialHtmlAdminGatewaysPartialGetResponses];
+
+export type AdminGetAllGatewaysIdsAdminGatewaysIdsGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Include Inactive
+         */
+        include_inactive?: boolean;
+        /**
+         * Team Id
+         *
+         * Filter by team ID
+         */
+        team_id?: string | null;
+    };
+    url: '/admin/gateways/ids';
+};
+
+export type AdminGetAllGatewaysIdsAdminGatewaysIdsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminGetAllGatewaysIdsAdminGatewaysIdsGetError = AdminGetAllGatewaysIdsAdminGatewaysIdsGetErrors[keyof AdminGetAllGatewaysIdsAdminGatewaysIdsGetErrors];
+
+export type AdminGetAllGatewaysIdsAdminGatewaysIdsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type AdminSearchGatewaysAdminGatewaysSearchGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Q
+         *
+         * Search query
+         */
+        q?: string;
+        /**
+         * Include Inactive
+         */
+        include_inactive?: boolean;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Team Id
+         *
+         * Filter by team ID
+         */
+        team_id?: string | null;
+    };
+    url: '/admin/gateways/search';
+};
+
+export type AdminSearchGatewaysAdminGatewaysSearchGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminSearchGatewaysAdminGatewaysSearchGetError = AdminSearchGatewaysAdminGatewaysSearchGetErrors[keyof AdminSearchGatewaysAdminGatewaysSearchGetErrors];
+
+export type AdminSearchGatewaysAdminGatewaysSearchGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type AdminGetAllServerIdsAdminServersIdsGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Include Inactive
+         */
+        include_inactive?: boolean;
+        /**
+         * Team Id
+         *
+         * Filter by team ID
+         */
+        team_id?: string | null;
+    };
+    url: '/admin/servers/ids';
+};
+
+export type AdminGetAllServerIdsAdminServersIdsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminGetAllServerIdsAdminServersIdsGetError = AdminGetAllServerIdsAdminServersIdsGetErrors[keyof AdminGetAllServerIdsAdminServersIdsGetErrors];
+
+export type AdminGetAllServerIdsAdminServersIdsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type AdminSearchServersAdminServersSearchGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Q
+         *
+         * Search query
+         */
+        q?: string;
+        /**
+         * Include Inactive
+         */
+        include_inactive?: boolean;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Team Id
+         *
+         * Filter by team ID
+         */
+        team_id?: string | null;
+    };
+    url: '/admin/servers/search';
+};
+
+export type AdminSearchServersAdminServersSearchGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminSearchServersAdminServersSearchGetError = AdminSearchServersAdminServersSearchGetErrors[keyof AdminSearchServersAdminServersSearchGetErrors];
+
+export type AdminSearchServersAdminServersSearchGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
 
 export type AdminResourcesPartialHtmlAdminResourcesPartialGetData = {
     body?: never;
@@ -16125,6 +19463,12 @@ export type AdminResourcesPartialHtmlAdminResourcesPartialGetData = {
          * Filter by gateway ID(s), comma-separated
          */
         gateway_id?: string | null;
+        /**
+         * Team Id
+         *
+         * Filter by team ID
+         */
+        team_id?: string | null;
     };
     url: '/admin/resources/partial';
 };
@@ -16161,6 +19505,12 @@ export type AdminGetAllPromptIdsAdminPromptsIdsGetData = {
          * Filter by gateway ID(s), comma-separated
          */
         gateway_id?: string | null;
+        /**
+         * Team Id
+         *
+         * Filter by team ID
+         */
+        team_id?: string | null;
     };
     url: '/admin/prompts/ids';
 };
@@ -16195,6 +19545,12 @@ export type AdminGetAllResourceIdsAdminResourcesIdsGetData = {
          * Filter by gateway ID(s), comma-separated
          */
         gateway_id?: string | null;
+        /**
+         * Team Id
+         *
+         * Filter by team ID
+         */
+        team_id?: string | null;
     };
     url: '/admin/resources/ids';
 };
@@ -16239,6 +19595,12 @@ export type AdminSearchResourcesAdminResourcesSearchGetData = {
          * Filter by gateway ID(s), comma-separated
          */
         gateway_id?: string | null;
+        /**
+         * Team Id
+         *
+         * Filter by team ID
+         */
+        team_id?: string | null;
     };
     url: '/admin/resources/search';
 };
@@ -16283,6 +19645,12 @@ export type AdminSearchPromptsAdminPromptsSearchGetData = {
          * Filter by gateway ID(s), comma-separated
          */
         gateway_id?: string | null;
+        /**
+         * Team Id
+         *
+         * Filter by team ID
+         */
+        team_id?: string | null;
     };
     url: '/admin/prompts/search';
 };
@@ -16297,6 +19665,142 @@ export type AdminSearchPromptsAdminPromptsSearchGetErrors = {
 export type AdminSearchPromptsAdminPromptsSearchGetError = AdminSearchPromptsAdminPromptsSearchGetErrors[keyof AdminSearchPromptsAdminPromptsSearchGetErrors];
 
 export type AdminSearchPromptsAdminPromptsSearchGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type AdminA2aPartialHtmlAdminA2aPartialGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page
+         *
+         * Page number (1-indexed)
+         */
+        page?: number;
+        /**
+         * Per Page
+         *
+         * Items per page
+         */
+        per_page?: number;
+        /**
+         * Include Inactive
+         */
+        include_inactive?: boolean;
+        /**
+         * Render
+         */
+        render?: string | null;
+        /**
+         * Gateway Id
+         *
+         * Filter by gateway ID(s), comma-separated
+         */
+        gateway_id?: string | null;
+        /**
+         * Team Id
+         *
+         * Filter by team ID
+         */
+        team_id?: string | null;
+    };
+    url: '/admin/a2a/partial';
+};
+
+export type AdminA2aPartialHtmlAdminA2aPartialGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminA2aPartialHtmlAdminA2aPartialGetError = AdminA2aPartialHtmlAdminA2aPartialGetErrors[keyof AdminA2aPartialHtmlAdminA2aPartialGetErrors];
+
+export type AdminA2aPartialHtmlAdminA2aPartialGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: string;
+};
+
+export type AdminA2aPartialHtmlAdminA2aPartialGetResponse = AdminA2aPartialHtmlAdminA2aPartialGetResponses[keyof AdminA2aPartialHtmlAdminA2aPartialGetResponses];
+
+export type AdminGetAllAgentIdsAdminA2aIdsGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Include Inactive
+         */
+        include_inactive?: boolean;
+        /**
+         * Team Id
+         *
+         * Filter by team ID
+         */
+        team_id?: string | null;
+    };
+    url: '/admin/a2a/ids';
+};
+
+export type AdminGetAllAgentIdsAdminA2aIdsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminGetAllAgentIdsAdminA2aIdsGetError = AdminGetAllAgentIdsAdminA2aIdsGetErrors[keyof AdminGetAllAgentIdsAdminA2aIdsGetErrors];
+
+export type AdminGetAllAgentIdsAdminA2aIdsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type AdminSearchA2aAgentsAdminA2aSearchGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Q
+         *
+         * Search query
+         */
+        q?: string;
+        /**
+         * Include Inactive
+         */
+        include_inactive?: boolean;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Team Id
+         *
+         * Filter by team ID
+         */
+        team_id?: string | null;
+    };
+    url: '/admin/a2a/search';
+};
+
+export type AdminSearchA2aAgentsAdminA2aSearchGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminSearchA2aAgentsAdminA2aSearchGetError = AdminSearchA2aAgentsAdminA2aSearchGetErrors[keyof AdminSearchA2aAgentsAdminA2aSearchGetErrors];
+
+export type AdminSearchA2aAgentsAdminA2aSearchGetResponses = {
     /**
      * Successful Response
      */
@@ -16440,7 +19944,7 @@ export type AdminDeleteToolAdminToolsToolIdDeletePostResponses = {
     200: unknown;
 };
 
-export type AdminToggleToolAdminToolsToolIdTogglePostData = {
+export type AdminSetToolStateAdminToolsToolIdStatePostData = {
     body?: never;
     path: {
         /**
@@ -16449,19 +19953,19 @@ export type AdminToggleToolAdminToolsToolIdTogglePostData = {
         tool_id: string;
     };
     query?: never;
-    url: '/admin/tools/{tool_id}/toggle';
+    url: '/admin/tools/{tool_id}/state';
 };
 
-export type AdminToggleToolAdminToolsToolIdTogglePostErrors = {
+export type AdminSetToolStateAdminToolsToolIdStatePostErrors = {
     /**
      * Validation Error
      */
     422: HttpValidationError;
 };
 
-export type AdminToggleToolAdminToolsToolIdTogglePostError = AdminToggleToolAdminToolsToolIdTogglePostErrors[keyof AdminToggleToolAdminToolsToolIdTogglePostErrors];
+export type AdminSetToolStateAdminToolsToolIdStatePostError = AdminSetToolStateAdminToolsToolIdStatePostErrors[keyof AdminSetToolStateAdminToolsToolIdStatePostErrors];
 
-export type AdminToggleToolAdminToolsToolIdTogglePostResponses = {
+export type AdminSetToolStateAdminToolsToolIdStatePostResponses = {
     /**
      * Successful Response
      */
@@ -16678,7 +20182,7 @@ export type AdminDeleteResourceAdminResourcesResourceIdDeletePostResponses = {
     200: unknown;
 };
 
-export type AdminToggleResourceAdminResourcesResourceIdTogglePostData = {
+export type AdminSetResourceStateAdminResourcesResourceIdStatePostData = {
     body?: never;
     path: {
         /**
@@ -16687,19 +20191,19 @@ export type AdminToggleResourceAdminResourcesResourceIdTogglePostData = {
         resource_id: string;
     };
     query?: never;
-    url: '/admin/resources/{resource_id}/toggle';
+    url: '/admin/resources/{resource_id}/state';
 };
 
-export type AdminToggleResourceAdminResourcesResourceIdTogglePostErrors = {
+export type AdminSetResourceStateAdminResourcesResourceIdStatePostErrors = {
     /**
      * Validation Error
      */
     422: HttpValidationError;
 };
 
-export type AdminToggleResourceAdminResourcesResourceIdTogglePostError = AdminToggleResourceAdminResourcesResourceIdTogglePostErrors[keyof AdminToggleResourceAdminResourcesResourceIdTogglePostErrors];
+export type AdminSetResourceStateAdminResourcesResourceIdStatePostError = AdminSetResourceStateAdminResourcesResourceIdStatePostErrors[keyof AdminSetResourceStateAdminResourcesResourceIdStatePostErrors];
 
-export type AdminToggleResourceAdminResourcesResourceIdTogglePostResponses = {
+export type AdminSetResourceStateAdminResourcesResourceIdStatePostResponses = {
     /**
      * Successful Response
      */
@@ -16796,7 +20300,7 @@ export type AdminDeletePromptAdminPromptsPromptIdDeletePostResponses = {
     200: unknown;
 };
 
-export type AdminTogglePromptAdminPromptsPromptIdTogglePostData = {
+export type AdminSetPromptStateAdminPromptsPromptIdStatePostData = {
     body?: never;
     path: {
         /**
@@ -16805,19 +20309,19 @@ export type AdminTogglePromptAdminPromptsPromptIdTogglePostData = {
         prompt_id: string;
     };
     query?: never;
-    url: '/admin/prompts/{prompt_id}/toggle';
+    url: '/admin/prompts/{prompt_id}/state';
 };
 
-export type AdminTogglePromptAdminPromptsPromptIdTogglePostErrors = {
+export type AdminSetPromptStateAdminPromptsPromptIdStatePostErrors = {
     /**
      * Validation Error
      */
     422: HttpValidationError;
 };
 
-export type AdminTogglePromptAdminPromptsPromptIdTogglePostError = AdminTogglePromptAdminPromptsPromptIdTogglePostErrors[keyof AdminTogglePromptAdminPromptsPromptIdTogglePostErrors];
+export type AdminSetPromptStateAdminPromptsPromptIdStatePostError = AdminSetPromptStateAdminPromptsPromptIdStatePostErrors[keyof AdminSetPromptStateAdminPromptsPromptIdStatePostErrors];
 
-export type AdminTogglePromptAdminPromptsPromptIdTogglePostResponses = {
+export type AdminSetPromptStateAdminPromptsPromptIdStatePostResponses = {
     /**
      * Successful Response
      */
@@ -16983,6 +20487,8 @@ export type AdminTestGatewayAdminGatewaysTestPostData = {
     query?: {
         /**
          * Team Id
+         *
+         * Filter by team ID
          */
         team_id?: string | null;
     };
@@ -17057,13 +20563,9 @@ export type AdminListTagsAdminTagsGetError = AdminListTagsAdminTagsGetErrors[key
 
 export type AdminListTagsAdminTagsGetResponses = {
     /**
-     * Response Admin List Tags Admin Tags Get
-     *
      * Successful Response
      */
-    200: Array<{
-        [key: string]: unknown;
-    }>;
+    200: PaginatedResponse;
 };
 
 export type AdminListTagsAdminTagsGetResponse = AdminListTagsAdminTagsGetResponses[keyof AdminListTagsAdminTagsGetResponses];
@@ -17503,6 +21005,18 @@ export type AdminListA2aAgentsAdminA2aGetData = {
     path?: never;
     query?: {
         /**
+         * Page
+         *
+         * Page number (1-indexed)
+         */
+        page?: number;
+        /**
+         * Per Page
+         *
+         * Items per page
+         */
+        per_page?: number;
+        /**
          * Include Inactive
          */
         include_inactive?: boolean;
@@ -17521,11 +21035,9 @@ export type AdminListA2aAgentsAdminA2aGetError = AdminListA2aAgentsAdminA2aGetEr
 
 export type AdminListA2aAgentsAdminA2aGetResponses = {
     /**
-     * Response Admin List A2A Agents Admin A2A Get
-     *
      * Successful Response
      */
-    200: Array<A2aAgentRead>;
+    200: PaginatedResponse;
 };
 
 export type AdminListA2aAgentsAdminA2aGetResponse = AdminListA2aAgentsAdminA2aGetResponses[keyof AdminListA2aAgentsAdminA2aGetResponses];
@@ -17581,7 +21093,7 @@ export type AdminEditA2aAgentAdminA2aAgentIdEditPostResponses = {
     200: unknown;
 };
 
-export type AdminToggleA2aAgentAdminA2aAgentIdTogglePostData = {
+export type AdminSetA2aAgentStateAdminA2aAgentIdStatePostData = {
     body?: never;
     path: {
         /**
@@ -17590,19 +21102,19 @@ export type AdminToggleA2aAgentAdminA2aAgentIdTogglePostData = {
         agent_id: string;
     };
     query?: never;
-    url: '/admin/a2a/{agent_id}/toggle';
+    url: '/admin/a2a/{agent_id}/state';
 };
 
-export type AdminToggleA2aAgentAdminA2aAgentIdTogglePostErrors = {
+export type AdminSetA2aAgentStateAdminA2aAgentIdStatePostErrors = {
     /**
      * Validation Error
      */
     422: HttpValidationError;
 };
 
-export type AdminToggleA2aAgentAdminA2aAgentIdTogglePostError = AdminToggleA2aAgentAdminA2aAgentIdTogglePostErrors[keyof AdminToggleA2aAgentAdminA2aAgentIdTogglePostErrors];
+export type AdminSetA2aAgentStateAdminA2aAgentIdStatePostError = AdminSetA2aAgentStateAdminA2aAgentIdStatePostErrors[keyof AdminSetA2aAgentStateAdminA2aAgentIdStatePostErrors];
 
-export type AdminToggleA2aAgentAdminA2aAgentIdTogglePostResponses = {
+export type AdminSetA2aAgentStateAdminA2aAgentIdStatePostResponses = {
     /**
      * Successful Response
      */
@@ -17675,6 +21187,8 @@ export type AdminListGrpcServicesAdminGrpcGetData = {
         include_inactive?: boolean;
         /**
          * Team Id
+         *
+         * Filter by team ID
          */
         team_id?: string | null;
     };
@@ -17692,11 +21206,9 @@ export type AdminListGrpcServicesAdminGrpcGetError = AdminListGrpcServicesAdminG
 
 export type AdminListGrpcServicesAdminGrpcGetResponses = {
     /**
-     * Response Admin List Grpc Services Admin Grpc Get
-     *
      * Successful Response
      */
-    200: Array<GrpcServiceRead>;
+    200: PaginatedResponse;
 };
 
 export type AdminListGrpcServicesAdminGrpcGetResponse = AdminListGrpcServicesAdminGrpcGetResponses[keyof AdminListGrpcServicesAdminGrpcGetResponses];
@@ -17782,7 +21294,7 @@ export type AdminUpdateGrpcServiceAdminGrpcServiceIdPutResponses = {
     200: unknown;
 };
 
-export type AdminToggleGrpcServiceAdminGrpcServiceIdTogglePostData = {
+export type AdminSetGrpcServiceStateAdminGrpcServiceIdStatePostData = {
     body?: never;
     path: {
         /**
@@ -17790,20 +21302,27 @@ export type AdminToggleGrpcServiceAdminGrpcServiceIdTogglePostData = {
          */
         service_id: string;
     };
-    query?: never;
-    url: '/admin/grpc/{service_id}/toggle';
+    query?: {
+        /**
+         * Activate
+         *
+         * Set enabled state. If not provided, inverts current state.
+         */
+        activate?: boolean | null;
+    };
+    url: '/admin/grpc/{service_id}/state';
 };
 
-export type AdminToggleGrpcServiceAdminGrpcServiceIdTogglePostErrors = {
+export type AdminSetGrpcServiceStateAdminGrpcServiceIdStatePostErrors = {
     /**
      * Validation Error
      */
     422: HttpValidationError;
 };
 
-export type AdminToggleGrpcServiceAdminGrpcServiceIdTogglePostError = AdminToggleGrpcServiceAdminGrpcServiceIdTogglePostErrors[keyof AdminToggleGrpcServiceAdminGrpcServiceIdTogglePostErrors];
+export type AdminSetGrpcServiceStateAdminGrpcServiceIdStatePostError = AdminSetGrpcServiceStateAdminGrpcServiceIdStatePostErrors[keyof AdminSetGrpcServiceStateAdminGrpcServiceIdStatePostErrors];
 
-export type AdminToggleGrpcServiceAdminGrpcServiceIdTogglePostResponses = {
+export type AdminSetGrpcServiceStateAdminGrpcServiceIdStatePostResponses = {
     /**
      * Successful Response
      */
@@ -17888,34 +21407,6 @@ export type AdminGetGrpcMethodsAdminGrpcServiceIdMethodsGetErrors = {
 export type AdminGetGrpcMethodsAdminGrpcServiceIdMethodsGetError = AdminGetGrpcMethodsAdminGrpcServiceIdMethodsGetErrors[keyof AdminGetGrpcMethodsAdminGrpcServiceIdMethodsGetErrors];
 
 export type AdminGetGrpcMethodsAdminGrpcServiceIdMethodsGetResponses = {
-    /**
-     * Successful Response
-     */
-    200: unknown;
-};
-
-export type GetToolsSectionAdminSectionsToolsGetData = {
-    body?: never;
-    path?: never;
-    query?: {
-        /**
-         * Team Id
-         */
-        team_id?: string | null;
-    };
-    url: '/admin/sections/tools';
-};
-
-export type GetToolsSectionAdminSectionsToolsGetErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type GetToolsSectionAdminSectionsToolsGetError = GetToolsSectionAdminSectionsToolsGetErrors[keyof GetToolsSectionAdminSectionsToolsGetErrors];
-
-export type GetToolsSectionAdminSectionsToolsGetResponses = {
     /**
      * Successful Response
      */
@@ -18418,6 +21909,31 @@ export type AdminGenerateSupportBundleAdminSupportBundleGenerateGetResponses = {
      */
     200: unknown;
 };
+
+export type GetMaintenancePartialAdminMaintenancePartialGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/maintenance/partial';
+};
+
+export type GetMaintenancePartialAdminMaintenancePartialGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetMaintenancePartialAdminMaintenancePartialGetError = GetMaintenancePartialAdminMaintenancePartialGetErrors[keyof GetMaintenancePartialAdminMaintenancePartialGetErrors];
+
+export type GetMaintenancePartialAdminMaintenancePartialGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: string;
+};
+
+export type GetMaintenancePartialAdminMaintenancePartialGetResponse = GetMaintenancePartialAdminMaintenancePartialGetResponses[keyof GetMaintenancePartialAdminMaintenancePartialGetResponses];
 
 export type GetObservabilityPartialAdminObservabilityPartialGetData = {
     body?: never;
@@ -19535,6 +23051,159 @@ export type GetResourcesPartialAdminObservabilityResourcesPartialGetResponses = 
 };
 
 export type GetResourcesPartialAdminObservabilityResourcesPartialGetResponse = GetResourcesPartialAdminObservabilityResourcesPartialGetResponses[keyof GetResourcesPartialAdminObservabilityResourcesPartialGetResponses];
+
+export type GetPerformanceStatsAdminPerformanceStatsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/performance/stats';
+};
+
+export type GetPerformanceStatsAdminPerformanceStatsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetPerformanceStatsAdminPerformanceStatsGetError = GetPerformanceStatsAdminPerformanceStatsGetErrors[keyof GetPerformanceStatsAdminPerformanceStatsGetErrors];
+
+export type GetPerformanceStatsAdminPerformanceStatsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: string;
+};
+
+export type GetPerformanceStatsAdminPerformanceStatsGetResponse = GetPerformanceStatsAdminPerformanceStatsGetResponses[keyof GetPerformanceStatsAdminPerformanceStatsGetResponses];
+
+export type GetPerformanceSystemAdminPerformanceSystemGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/performance/system';
+};
+
+export type GetPerformanceSystemAdminPerformanceSystemGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetPerformanceSystemAdminPerformanceSystemGetError = GetPerformanceSystemAdminPerformanceSystemGetErrors[keyof GetPerformanceSystemAdminPerformanceSystemGetErrors];
+
+export type GetPerformanceSystemAdminPerformanceSystemGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type GetPerformanceWorkersAdminPerformanceWorkersGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/performance/workers';
+};
+
+export type GetPerformanceWorkersAdminPerformanceWorkersGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetPerformanceWorkersAdminPerformanceWorkersGetError = GetPerformanceWorkersAdminPerformanceWorkersGetErrors[keyof GetPerformanceWorkersAdminPerformanceWorkersGetErrors];
+
+export type GetPerformanceWorkersAdminPerformanceWorkersGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type GetPerformanceRequestsAdminPerformanceRequestsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/performance/requests';
+};
+
+export type GetPerformanceRequestsAdminPerformanceRequestsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetPerformanceRequestsAdminPerformanceRequestsGetError = GetPerformanceRequestsAdminPerformanceRequestsGetErrors[keyof GetPerformanceRequestsAdminPerformanceRequestsGetErrors];
+
+export type GetPerformanceRequestsAdminPerformanceRequestsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type GetPerformanceCacheAdminPerformanceCacheGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/performance/cache';
+};
+
+export type GetPerformanceCacheAdminPerformanceCacheGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetPerformanceCacheAdminPerformanceCacheGetError = GetPerformanceCacheAdminPerformanceCacheGetErrors[keyof GetPerformanceCacheAdminPerformanceCacheGetErrors];
+
+export type GetPerformanceCacheAdminPerformanceCacheGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type GetPerformanceHistoryAdminPerformanceHistoryGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Period Type
+         *
+         * Aggregation period: hourly or daily
+         */
+        period_type?: string;
+        /**
+         * Hours
+         *
+         * Number of hours to look back
+         */
+        hours?: number;
+    };
+    url: '/admin/performance/history';
+};
+
+export type GetPerformanceHistoryAdminPerformanceHistoryGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetPerformanceHistoryAdminPerformanceHistoryGetError = GetPerformanceHistoryAdminPerformanceHistoryGetErrors[keyof GetPerformanceHistoryAdminPerformanceHistoryGetErrors];
+
+export type GetPerformanceHistoryAdminPerformanceHistoryGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
 
 export type RootRedirectGetData = {
     body?: never;
