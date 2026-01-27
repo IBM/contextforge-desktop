@@ -39,7 +39,7 @@ const getTagColor = (tag: string, theme: string): { bg: string; text: string; bo
     { bg: 'bg-fuchsia-500/20', text: 'text-fuchsia-300', border: 'border-fuchsia-500/40' },
     { bg: 'bg-rose-500/20', text: 'text-rose-300', border: 'border-rose-500/40' },
   ];
-  
+
   const lightColors = [
     { bg: 'bg-orange-100', text: 'text-orange-700', border: 'border-orange-300' },
     { bg: 'bg-amber-100', text: 'text-amber-700', border: 'border-amber-300' },
@@ -49,9 +49,9 @@ const getTagColor = (tag: string, theme: string): { bg: string; text: string; bo
     { bg: 'bg-fuchsia-100', text: 'text-fuchsia-700', border: 'border-fuchsia-300' },
     { bg: 'bg-rose-100', text: 'text-rose-700', border: 'border-rose-300' },
   ];
-  
+
   const colors = theme === 'dark' ? darkColors : lightColors;
-  
+
   // Simple hash function for consistent color assignment
   let hash = 0;
   for (let i = 0; i < tag.length; i++) {
@@ -273,7 +273,7 @@ export function ToolsPage() {
       try {
         setIsLoading(true);
         setError(null);
-        
+
         // Try to fetch tools
         const tools = await withAuth(
           () => api.listTools(),
@@ -324,7 +324,8 @@ export function ToolsPage() {
     async function fetchGateways() {
       try {
         const gateways = await api.listGateways();
-        const mappedGateways = gateways.map((gateway: any) => ({
+        // TODO: Fix typing once typescript client is updated
+        const mappedGateways = gateways.data.map((gateway: any) => ({
           id: gateway.id,
           name: gateway.name,
         }));
@@ -395,10 +396,10 @@ export function ToolsPage() {
     setArrayInputs({});
     setShowSidePanel(false);
     setShowTestPanel(true);
-    
+
     // Parse the input schema - handle both string and object cases
     let schemaInput: string | object = tool.inputSchema || '{}';
-    
+
     // If inputSchema is somehow an object (shouldn't happen but handle it), convert to string
     if (typeof schemaInput === 'object' && schemaInput !== null) {
       try {
@@ -408,14 +409,14 @@ export function ToolsPage() {
         schemaInput = '{}';
       }
     }
-    
+
     const fields = parseInputSchema(schemaInput);
     setParsedFields(fields);
-    
+
     // Initialize inputs with default values
     const initialInputs: Record<string, any> = {};
     const initialArrays: Record<string, string[]> = {};
-    
+
     fields.forEach(field => {
       if (field.default !== undefined) {
         initialInputs[field.name] = field.default;
@@ -424,37 +425,37 @@ export function ToolsPage() {
         initialArrays[field.name] = [''];
       }
     });
-    
+
     setTestInputs(initialInputs);
     setArrayInputs(initialArrays);
   };
 
   const handleRunTest = async () => {
     if (!testingTool || testLoading) return;
-    
+
     setTestLoading(true);
     setTestError(null);
     setTestResult(null);
-    
+
     try {
       // Validate inputs
       for (const field of parsedFields) {
         const value = field.type === 'array'
           ? arrayInputs[field.name]?.filter(v => v.trim())
           : testInputs[field.name];
-        
+
         const validation = validateFieldValue(value, field);
         if (!validation.valid) {
           throw new Error(validation.error);
         }
       }
-      
+
       // Parse passthrough headers
       let headers: Record<string, string> = {};
       if (passthroughHeaders.trim()) {
         headers = parsePassthroughHeaders(passthroughHeaders);
       }
-      
+
       // Process array inputs into testInputs
       const processedInputs = { ...testInputs };
       for (const [fieldName, values] of Object.entries(arrayInputs)) {
@@ -463,10 +464,10 @@ export function ToolsPage() {
           processedInputs[fieldName] = values.filter(v => v.trim());
         }
       }
-      
+
       // Process inputs into properly typed parameters
       const params = processInputParameters(processedInputs, parsedFields);
-      
+
       // Execute the tool via RPC
       const result = await api.executeToolRpc(
         testingTool.name,
@@ -474,7 +475,7 @@ export function ToolsPage() {
         headers,
         60000 // 60 second timeout
       );
-      
+
       setTestResult(JSON.stringify(result, null, 2));
       toast.success('Tool executed successfully');
     } catch (error) {
@@ -510,7 +511,7 @@ export function ToolsPage() {
       authenticationType: tool.auth_type || 'None',
       active: tool.active !== undefined ? tool.active : true,
     }));
-    
+
     setToolsData(prevData => [...prevData, ...newTools]);
   };
 
@@ -577,11 +578,11 @@ export function ToolsPage() {
   const toggleToolActive = async (toolId: string) => {
     const tool = toolsData.find(t => t.id === toolId);
     if (!tool) return;
-    
+
     const wasActive = tool.active;
     const newActiveState = !wasActive;
     const previousData = [...toolsData];
-    
+
     // Optimistically update UI
     setToolsData(prevData =>
       prevData.map(t =>
@@ -590,7 +591,7 @@ export function ToolsPage() {
           : t
       )
     );
-    
+
     if (selectedTool?.id === toolId) {
       setSelectedTool({
         ...selectedTool,
@@ -598,11 +599,11 @@ export function ToolsPage() {
       });
       setEditedActive(newActiveState);
     }
-    
+
     try {
       // Call the API to persist the change with explicit activate parameter
       await api.toggleToolStatus(toolId, newActiveState);
-      
+
       // Show confirmation toast with undo option only when deactivating
       if (wasActive) {
         toast.success(`"${tool.name}" deactivated`, {
@@ -652,14 +653,14 @@ export function ToolsPage() {
     const toolToDelete = toolsData.find(t => t.id === toolId);
     if (toolToDelete) {
       const deletedToolIndex = toolsData.findIndex(t => t.id === toolId);
-      
+
       setToolsData(prevData => prevData.filter(t => t.id !== toolId));
-      
+
       if (selectedTool?.id === toolId) {
         setShowSidePanel(false);
         setSelectedTool(null);
       }
-      
+
       toast.success(`"${toolToDelete.name}" deleted`, {
         action: {
           label: 'Undo',
@@ -706,11 +707,11 @@ export function ToolsPage() {
     const matchesMethods = selectedMethods.length === 0 || selectedMethods.includes(tool.requestMethod);
     const matchesVisibility = selectedVisibility.length === 0 ||
                               selectedVisibility.includes(tool.visibility.charAt(0).toUpperCase() + tool.visibility.slice(1));
-    
+
     return matchesSearch && matchesAnnotations && matchesTypes && matchesMethods && matchesVisibility;
   });
 
-  const hasActiveFilters = selectedAnnotations.length > 0 || selectedTypes.length > 0 || 
+  const hasActiveFilters = selectedAnnotations.length > 0 || selectedTypes.length > 0 ||
                           selectedMethods.length > 0 || selectedVisibility.length > 0;
 
   return (
@@ -933,8 +934,8 @@ export function ToolsPage() {
                           ? theme === 'dark'
                             ? 'bg-cyan-950/20 border-cyan-800/50'
                             : 'bg-cyan-50 border-cyan-200'
-                          : theme === 'dark' 
-                            ? 'border-zinc-800 hover:bg-zinc-800/50' 
+                          : theme === 'dark'
+                            ? 'border-zinc-800 hover:bg-zinc-800/50'
                             : 'border-gray-200 hover:bg-gray-50'
                       } ${selectedTool?.id === tool.id ? 'border-l-4 border-l-cyan-500' : ''}`}
                     >
@@ -987,8 +988,8 @@ export function ToolsPage() {
                       <td className="px-4 py-5">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <button 
-                              className={`p-1 rounded transition-colors mr-4 ${theme === 'dark' ? 'hover:bg-zinc-700' : 'hover:bg-gray-100'}`} 
+                            <button
+                              className={`p-1 rounded transition-colors mr-4 ${theme === 'dark' ? 'hover:bg-zinc-700' : 'hover:bg-gray-100'}`}
                               onClick={(e) => e.stopPropagation()}
                             >
                               <MoreVertical size={18} className={theme === 'dark' ? 'text-zinc-400' : 'text-gray-600'} />
@@ -1264,8 +1265,8 @@ export function ToolsPage() {
                       <ChevronDown size={16} className={theme === 'dark' ? 'text-zinc-400' : 'text-gray-500'} />
                     </button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent 
-                    align="start" 
+                  <DropdownMenuContent
+                    align="start"
                     sideOffset={4}
                     className={`min-w-[200px] ${
                       theme === 'dark' ? 'bg-zinc-900 border-zinc-800' : 'bg-white border-gray-200'
@@ -1284,8 +1285,8 @@ export function ToolsPage() {
                             setIsGatewayDropdownOpen(false);
                           }}
                           className={`cursor-pointer ${
-                            theme === 'dark' 
-                              ? 'text-white hover:bg-zinc-800 hover:text-white focus:bg-zinc-800 focus:text-white' 
+                            theme === 'dark'
+                              ? 'text-white hover:bg-zinc-800 hover:text-white focus:bg-zinc-800 focus:text-white'
                               : 'text-gray-900 hover:bg-gray-100 focus:bg-gray-100'
                           } ${editedGatewayName === gateway.name ? (theme === 'dark' ? 'bg-zinc-800' : 'bg-gray-100') : ''}`}
                         >
@@ -1383,14 +1384,14 @@ export function ToolsPage() {
                       <ChevronDown size={14} className={theme === 'dark' ? 'text-zinc-400' : 'text-gray-600'} />
                     </button>
                   </div>
-                  
+
                   {isIntegrationTypeDropdownOpen && (
                     <div className={`absolute top-full left-0 right-0 mt-1 rounded-md border shadow-lg z-50 overflow-hidden ${theme === 'dark' ? 'bg-zinc-900 border-zinc-700' : 'bg-white border-gray-200'}`}>
                       {['REST', 'GraphQL', 'gRPC'].map((type) => (
                         <div
                           key={type}
                           className={`px-3 py-2 cursor-pointer text-sm transition-colors ${
-                            editedIntegrationType === type 
+                            editedIntegrationType === type
                               ? theme === 'dark' ? 'bg-zinc-800 text-white' : 'bg-gray-100 text-gray-900'
                               : theme === 'dark' ? 'text-white hover:bg-zinc-800' : 'text-gray-900 hover:bg-gray-100'
                           }`}
@@ -1424,14 +1425,14 @@ export function ToolsPage() {
                       <ChevronDown size={14} className={theme === 'dark' ? 'text-zinc-400' : 'text-gray-600'} />
                     </button>
                   </div>
-                  
+
                   {isRequestMethodDropdownOpen && (
                     <div className={`absolute top-full left-0 right-0 mt-1 rounded-md border shadow-lg z-50 overflow-hidden ${theme === 'dark' ? 'bg-zinc-900 border-zinc-700' : 'bg-white border-gray-200'}`}>
                       {['GET', 'POST', 'PUT', 'DELETE', 'PATCH'].map((method) => (
                         <div
                           key={method}
                           className={`px-3 py-2 cursor-pointer text-sm transition-colors ${
-                            editedRequestMethod === method 
+                            editedRequestMethod === method
                               ? theme === 'dark' ? 'bg-zinc-800 text-white' : 'bg-gray-100 text-gray-900'
                               : theme === 'dark' ? 'text-white hover:bg-zinc-800' : 'text-gray-900 hover:bg-gray-100'
                           }`}
@@ -1540,14 +1541,14 @@ export function ToolsPage() {
                       <ChevronDown size={14} className={theme === 'dark' ? 'text-zinc-400' : 'text-gray-600'} />
                     </button>
                   </div>
-                  
+
                   {isAuthTypeDropdownOpen && (
                     <div className={`absolute top-full left-0 right-0 mt-1 rounded-md border shadow-lg z-50 overflow-hidden ${theme === 'dark' ? 'bg-zinc-900 border-zinc-700' : 'bg-white border-gray-200'}`}>
                       {['None', 'Bearer Token', 'Basic Auth', 'API Key'].map((type) => (
                         <div
                           key={type}
                           className={`px-3 py-2 cursor-pointer text-sm transition-colors ${
-                            editedAuthenticationType === type 
+                            editedAuthenticationType === type
                               ? theme === 'dark' ? 'bg-zinc-800 text-white' : 'bg-gray-100 text-gray-900'
                               : theme === 'dark' ? 'text-white hover:bg-zinc-800' : 'text-gray-900 hover:bg-gray-100'
                           }`}

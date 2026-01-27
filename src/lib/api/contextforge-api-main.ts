@@ -570,7 +570,7 @@ export async function executePrompt(promptId: string, args: Record<string, any>)
 // Gateway Operations
 // ============================================================================
 
-export async function listGateways(includeInactive = true): Promise<GatewayRead[]> {
+export async function listGateways(includeInactive = true): Promise<{data: GatewayRead[]}> {
   // Use admin endpoint to get full gateway details including OAuth config
   const response = await adminListGatewaysAdminGatewaysGet({
     query: { include_inactive: includeInactive }
@@ -580,7 +580,7 @@ export async function listGateways(includeInactive = true): Promise<GatewayRead[
     throw new Error('Failed to list gateways: ' + JSON.stringify(response.error));
   }
   
-  return (response.data as GatewayRead[]) || [];
+  return (response.data as unknown as {data: GatewayRead[]}) || [];
 }
 
 export async function createGateway(gatewayData: GatewayCreate) {

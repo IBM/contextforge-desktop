@@ -25,7 +25,7 @@ export function MCPServersPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showOAuthWizard, setShowOAuthWizard] = useState(false);
-  
+
   // OAuth authorization state for details panel
   const [isOAuthAuthorized, setIsOAuthAuthorized] = useState(false);
   const [isAuthorizingOAuth, setIsAuthorizingOAuth] = useState(false);
@@ -48,7 +48,8 @@ export function MCPServersPage() {
       () => api.listGateways(),
       'Failed to load gateways'
     );
-    const mappedGateways = gateways.map(mapGatewayReadToMCPServer);
+    // TODO: Fix typing once typescript client is updated
+    const mappedGateways = gateways.data.map(mapGatewayReadToMCPServer);
     setServersData(mappedGateways);
     toast.success('Connected to ContextForge backend');
   }, []);
@@ -63,7 +64,7 @@ export function MCPServersPage() {
       } catch (err) {
         console.log(err)
         const errorMessage = (err as Error).message;
-        
+
         // Check if this is the catalog tags validation error
         if (errorMessage.includes('validation') || errorMessage.includes('tags')) {
           setError('Gateway validation error. This may be caused by a corrupted gateway entry from the catalog. Please check the backend logs or reset your database.');
@@ -116,9 +117,9 @@ export function MCPServersPage() {
         setIsOAuthAuthorized(false);
       }
     }
-    
+
     checkOAuthStatus();
-    
+
     // Cleanup polling on unmount or when server changes
     return () => {
       if (oauthPollingRef.current) {
@@ -174,15 +175,15 @@ export function MCPServersPage() {
 
     try {
       setIsAuthorizingOAuth(true);
-      
+
       // Open the backend OAuth flow in the user's browser
       await api.openBackendOAuthFlow(selectedServer.id);
-      
+
       // Start polling for OAuth status
       oauthPollingRef.current = setInterval(async () => {
         try {
           const status = await api.getOAuthStatus(selectedServer.id);
-          
+
           if (status.is_authorized || status.oauth_enabled) {
             // OAuth complete!
             if (oauthPollingRef.current) {
@@ -191,7 +192,7 @@ export function MCPServersPage() {
             }
             setIsAuthorizingOAuth(false);
             setIsOAuthAuthorized(true);
-            
+
             // Try to fetch tools now that OAuth is complete
             try {
               const toolsResult = await api.fetchToolsAfterOAuth(selectedServer.id);
@@ -204,7 +205,7 @@ export function MCPServersPage() {
           console.error('Error polling OAuth status:', err);
         }
       }, 2000); // Poll every 2 seconds
-      
+
     } catch (err) {
       console.error('Failed to start OAuth flow:', err);
       setIsAuthorizingOAuth(false);
