@@ -13,10 +13,10 @@ NC='\033[0m' # No Color
 
 # Configuration
 VENV_DIR=".venv"
-GATEWAY_REPO_SSH="git+ssh://git@github.com/IBM/mcp-context-forge.git@main"
-GATEWAY_REPO_HTTPS="git+https://github.com/IBM/mcp-context-forge.git@main"
-CLI_REPO_SSH="git+ssh://git@github.com/contextforge-org/contextforge-cli.git@hash_update"
-CLI_REPO_HTTPS="git+https://github.com/contextforge-org/contextforge-cli.git@hash_update"
+GATEWAY_REPO_SSH="git+ssh://git@github.com/IBM/mcp-context-forge.git@v1.0.0-BETA-2"
+GATEWAY_REPO_HTTPS="git+https://github.com/IBM/mcp-context-forge.git@v1.0.0-BETA-2"
+CLI_REPO_SSH="git+ssh://git@github.com/contextforge-org/contextforge-cli.git@v1.0.0b1"
+CLI_REPO_HTTPS="git+https://github.com/contextforge-org/contextforge-cli.git@v1.0.0b1"
 OUTPUT_NAME="cforge"
 DEFAULT_HOME_DIR=${DEFAULT_HOME_DIR:-""}
 
@@ -258,7 +258,7 @@ if __name__ == '__main__':
     # Set the default env var for the home directory
     if home_dir := os.getenv(HOME_ENV, "${DEFAULT_HOME_DIR}"):
         os.environ[HOME_ENV] = home_dir
-    
+
     # Set plugin config file path for PyInstaller bundle
     # PyInstaller extracts to sys._MEIPASS in onefile mode
     if not os.getenv(PLUGIN_CONFIG_ENV):
@@ -272,7 +272,7 @@ if __name__ == '__main__':
                 print(f"Set PLUGIN_CONFIG_FILE to: {plugin_config}", file=sys.stderr)
             else:
                 print(f"Warning: Plugin config not found at {plugin_config}", file=sys.stderr)
-    
+
     # Enable plugins by default
     if not os.getenv('PLUGINS_ENABLED'):
         os.environ['PLUGINS_ENABLED'] = 'true'
@@ -314,7 +314,7 @@ if git clone --depth 1 --filter=blob:none --sparse https://github.com/IBM/mcp-co
     cd "$TEMP_REPO_DIR"
     git sparse-checkout set plugins
     cd ..
-    
+
     if [ -d "$TEMP_REPO_DIR/plugins" ]; then
         cp -r "$TEMP_REPO_DIR/plugins" .
         rm -rf "$TEMP_REPO_DIR"
