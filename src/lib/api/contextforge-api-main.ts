@@ -421,7 +421,14 @@ export async function listResources(includeInactive = true): Promise<ResourceRea
     throw new Error('Failed to list resources: ' + JSON.stringify(response.error));
   }
   
-  return response.data || [];
+  // Handle both array and paginated response formats
+  if (Array.isArray(response.data)) {
+    return response.data as ResourceRead[];
+  } else if (response.data && typeof response.data === 'object' && 'resources' in response.data) {
+    return (response.data as { resources: ResourceRead[] }).resources;
+  }
+  
+  return [];
 }
 
 export async function createResource(resourceData: ResourceCreate): Promise<ResourceRead> {
@@ -572,7 +579,7 @@ export async function executePrompt(promptId: string, args: Record<string, any>)
 // Gateway Operations
 // ============================================================================
 
-export async function listGateways(includeInactive = true): Promise<{data: GatewayRead[]}> {
+export async function listGateways(includeInactive = true): Promise<GatewayRead[]> {
   // Use admin endpoint to get full gateway details including OAuth config
   const response = await adminListGatewaysAdminGatewaysGet({
     query: { include_inactive: includeInactive }
@@ -582,7 +589,14 @@ export async function listGateways(includeInactive = true): Promise<{data: Gatew
     throw new Error('Failed to list gateways: ' + JSON.stringify(response.error));
   }
   
-  return (response.data as unknown as {data: GatewayRead[]}) || [];
+  // Handle both array and paginated response formats
+  if (Array.isArray(response.data)) {
+    return response.data as GatewayRead[];
+  } else if (response.data && typeof response.data === 'object' && 'gateways' in response.data) {
+    return (response.data as { gateways: GatewayRead[] }).gateways;
+  }
+  
+  return [];
 }
 
 export async function createGateway(gatewayData: GatewayCreate) {
@@ -648,7 +662,14 @@ export async function listA2AAgents(includeInactive = true): Promise<A2aAgentRea
     throw new Error('Failed to list A2A agents: ' + JSON.stringify(response.error));
   }
   
-  return response.data || [];
+  // Handle both array and paginated response formats
+  if (Array.isArray(response.data)) {
+    return response.data as A2aAgentRead[];
+  } else if (response.data && typeof response.data === 'object' && 'agents' in response.data) {
+    return (response.data as { agents: A2aAgentRead[] }).agents;
+  }
+  
+  return [];
 }
 
 export async function createA2AAgent(agentData: A2aAgentCreate) {

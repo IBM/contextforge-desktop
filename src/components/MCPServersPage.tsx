@@ -48,8 +48,7 @@ export function MCPServersPage() {
       () => api.listGateways(),
       'Failed to load gateways'
     );
-    // TODO: Fix typing once typescript client is updated
-    const mappedGateways = gateways.data.map(mapGatewayReadToMCPServer);
+    const mappedGateways = gateways.map(mapGatewayReadToMCPServer);
     setServersData(mappedGateways);
     toast.success('Connected to ContextForge backend');
   }, []);

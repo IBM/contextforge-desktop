@@ -390,7 +390,7 @@ export async function executePrompt(promptId: string, args: Record<string, any>)
 }
 
 // Gateway operations
-export async function listGateways(): Promise<{data: GatewayRead[]}> {
+export async function listGateways(): Promise<GatewayRead[]> {
   if (!isElectron) {
     throw new Error('This API wrapper requires Electron environment');
   }
