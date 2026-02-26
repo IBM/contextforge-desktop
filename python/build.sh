@@ -15,8 +15,8 @@ NC='\033[0m' # No Color
 VENV_DIR=".venv"
 GATEWAY_REPO_SSH="git+ssh://git@github.com/IBM/mcp-context-forge.git@v1.0.0-BETA-2"
 GATEWAY_REPO_HTTPS="git+https://github.com/IBM/mcp-context-forge.git@v1.0.0-BETA-2"
-CLI_REPO_SSH="git+ssh://git@github.com/contextforge-org/contextforge-cli.git@v1.0.0b1"
-CLI_REPO_HTTPS="git+https://github.com/contextforge-org/contextforge-cli.git@v1.0.0b1"
+CLI_REPO_SSH="git+ssh://git@github.com/contextforge-org/contextforge-cli.git@v1.0.0b3"
+CLI_REPO_HTTPS="git+https://github.com/contextforge-org/contextforge-cli.git@v1.0.0b3"
 OUTPUT_NAME="cforge"
 DEFAULT_HOME_DIR=${DEFAULT_HOME_DIR:-""}
 
@@ -248,6 +248,7 @@ cat > "$CFORGE_PATH" << EOF
 """
 Wrapper script for cforge to default home to app data and set plugin config path
 """
+import multiprocessing
 import os
 import sys
 
@@ -255,6 +256,7 @@ HOME_ENV = "CONTEXTFORGE_HOME"
 PLUGIN_CONFIG_ENV = "PLUGIN_CONFIG_FILE"
 
 if __name__ == '__main__':
+    multiprocessing.freeze_support()
     # Set the default env var for the home directory
     if home_dir := os.getenv(HOME_ENV, "${DEFAULT_HOME_DIR}"):
         os.environ[HOME_ENV] = home_dir
