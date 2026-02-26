@@ -15,8 +15,8 @@ NC='\033[0m' # No Color
 VENV_DIR=".venv"
 GATEWAY_REPO_SSH="git+ssh://git@github.com/IBM/mcp-context-forge.git@v1.0.0-BETA-2"
 GATEWAY_REPO_HTTPS="git+https://github.com/IBM/mcp-context-forge.git@v1.0.0-BETA-2"
-CLI_REPO_SSH="git+ssh://git@github.com/contextforge-org/contextforge-cli.git@v1.0.0b1"
-CLI_REPO_HTTPS="git+https://github.com/contextforge-org/contextforge-cli.git@v1.0.0b1"
+CLI_REPO_SSH="git+ssh://git@github.com/contextforge-org/contextforge-cli.git@v1.0.0b3"
+CLI_REPO_HTTPS="git+https://github.com/contextforge-org/contextforge-cli.git@v1.0.0b3"
 OUTPUT_NAME="cforge"
 DEFAULT_HOME_DIR=${DEFAULT_HOME_DIR:-""}
 
